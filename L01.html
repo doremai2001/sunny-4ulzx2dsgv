@@ -221,7 +221,7 @@ function cheerSfx(){ // arpeggio (gated)
 const Det={on:false,stream:null,an:null,buf:null,cur:null,cand:null,cc:0,last:0,hist:[],requireOnset:true,level:0,floor:0.002,sil:0,lastEmit:0,peak:0};
 const listeners=new Set();
 function emitNote(m,vel,src){
-  if(src==='mic')Det.lastEmit=performance.now();
+  Det.lastSrc=src;if(src==='mic')Det.lastEmit=performance.now();
   const hd=$('#heard');if(hd)hd.textContent='🎵 '+nn(m);
   $('#tNote')&&($('#tNote').textContent=nn(m));
   listeners.forEach(f=>f(m,vel,src));
@@ -247,7 +247,7 @@ function mpm(x,sr){ // x downsampled
   }
   if(pos&&cur>0)peaks.push(ci);
   peaks.forEach(p=>gmax=Math.max(gmax,ns[p]));
-  if(!peaks.length||gmax<0.5)return null;
+  if(!peaks.length||gmax<0.42)return null;
   const p=peaks.find(p=>ns[p]>=0.88*gmax);
   const a=ns[p-1],b=ns[p],c=ns[p+1];const sh=(a-c)/(2*(a-2*b+c)||1);
   return {f:sr/(p+(isFinite(sh)?sh:0)),clar:b};
@@ -543,7 +543,7 @@ function waitNote(my,timeoutMs){return new Promise((res,rej)=>{
   function cleanup(){listeners.delete(f);clearInterval(iv);to&&clearTimeout(to)}
   listeners.add(f);if(timeoutMs)to=setTimeout(()=>{cleanup();res(null)},timeoutMs);
 })}
-const sameNote=(m,t,any)=>m===t||((any||opt.octave)&&m%12===t%12);
+const sameNote=(m,t,any)=>m===t||((any||opt.octave)&&m%12===t%12)||(Det.lastSrc==='mic'&&t<64&&m===t+12);
 
 const H={};
 H.say=async(st,my)=>{scene(st.scene);setAction('👂','Listen','仔細聽');await sayD(st,my);
