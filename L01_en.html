@@ -375,10 +375,10 @@ function keyColor(root,m,col){const k=(root||document).querySelector(`.key[data-
 function keyFlash(m,col,ms=450){document.querySelectorAll(`.key[data-m="${m}"]`).forEach(k=>{const old=k.getAttribute('fill');k.setAttribute('fill',col);setTimeout(()=>k.setAttribute('fill',k.dataset.base||old),ms)})}
 function keySet(m,col){document.querySelectorAll(`.key[data-m="${m}"]`).forEach(k=>{k.dataset.base=col||(isBlack(m)?'#222':'#fff');k.setAttribute('fill',k.dataset.base)})}
 function keyClearAll(){document.querySelectorAll('.key').forEach(k=>{const m=+k.dataset.m;k.dataset.base=isBlack(m)?'#222':'#fff';k.setAttribute('fill',k.dataset.base)})}
-function fingerOnKeys(map){ // {midi:finger}
+function fingerOnKeys(map,map2){ // {midi:finger}
   document.querySelectorAll('svg.kbd').forEach(sv=>{const g=sv.querySelector('.fing');g.innerHTML='';
-    Object.entries(map).forEach(([m,f])=>{const k=sv.querySelector(`.key[data-m="${m}"]`);if(!k)return;const x=+k.getAttribute('x')+19;
-      g.innerHTML+=`<circle cx="${x}" cy="119" r="12" fill="#3B82F6"/><text x="${x}" y="124.5" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" pointer-events="none">${f}</text>`})});
+    [...Object.entries(map).map(e=>[...e,'#3B82F6']),...Object.entries(map2||{}).map(e=>[...e,'#DB2777'])].forEach(([m,f,fc])=>{const k=sv.querySelector(`.key[data-m="${m}"]`);if(!k)return;const x=+k.getAttribute('x')+19;
+      g.innerHTML+=`<circle cx="${x}" cy="119" r="12" fill="${fc||'#3B82F6'}"/><text x="${x}" y="124.5" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" pointer-events="none">${f}</text>`})});
 }
 
 // ---------------- staff SVG
@@ -405,18 +405,22 @@ function staffSVG(items,o={}){
       else if(it.bar==='end')s+=`<rect x="${x}" y="${top}" width="2" height="${4*SP}" fill="#2B1B0B"/><rect x="${x+5}" y="${top}" width="5" height="${4*SP}" fill="#2B1B0B"/>`;
       else s+=`<rect x="${x}" y="${top}" width="2" height="${4*SP}" fill="#2B1B0B"/>`;
       return}
-    const st=stepOf(it.m),x=p.x,y=yOf(st);const col=it.col||'#2B1B0B';
+    const x=p.x;const col=it.col||'#2B1B0B';const two=it.m2!=null;
+    const st=stepOf(it.m),y=yOf(st);
     s+=`<g class="nt" data-i="${i}">`;
-    if(it.hl)s+=`<circle cx="${x}" cy="${y}" r="${SP*1.25}" fill="#FDE68A" class="finger-hl"/>`;
-    for(let l=-2;l>=st;l-=2)s+=`<line x1="${x-SP*0.95}" x2="${x+SP*0.95}" y1="${yOf(l)}" y2="${yOf(l)}" stroke="#4B3B2B" stroke-width="1.6"/>`;
-    for(let l=10;l<=st;l+=2)s+=`<line x1="${x-SP*0.95}" x2="${x+SP*0.95}" y1="${yOf(l)}" y2="${yOf(l)}" stroke="#4B3B2B" stroke-width="1.6"/>`;
-    if(it.hidden){s+=`<rect x="${x-SP*1.1}" y="${top-SP*0.6}" width="${SP*2.2}" height="${SP*5.2}" rx="8" fill="#A78BFA"/><text x="${x}" y="${top+SP*3}" text-anchor="middle" font-size="${SP*2.4}" font-weight="700" fill="#fff">?</text></g>`;return}
+    const heads=two?[[it.m,true,it.f,false],[it.m2,false,it.f2,true]]:[[it.m,null,it.f,!!o.below]];
+    if(it.hl)heads.forEach(([m])=>{s+=`<circle cx="${x}" cy="${yOf(stepOf(m))}" r="${SP*1.25}" fill="#FDE68A" class="finger-hl"/>`});
+    heads.forEach(([m])=>{const sm=stepOf(m);
+      for(let l=-2;l>=sm;l-=2)s+=`<line x1="${x-SP*0.95}" x2="${x+SP*0.95}" y1="${yOf(l)}" y2="${yOf(l)}" stroke="#4B3B2B" stroke-width="1.6"/>`;
+      for(let l=10;l<=sm;l+=2)s+=`<line x1="${x-SP*0.95}" x2="${x+SP*0.95}" y1="${yOf(l)}" y2="${yOf(l)}" stroke="#4B3B2B" stroke-width="1.6"/>`});
+    if(it.hidden){s+=`<rect x="${x-SP*1.1}" y="${top-SP*0.6}" width="${SP*2.2}" height="${SP*(two?7:5.2)}" rx="8" fill="#A78BFA"/><text x="${x}" y="${top+SP*3}" text-anchor="middle" font-size="${SP*2.4}" font-weight="700" fill="#fff">?</text></g>`;return}
     const b=it.b||1,hollow=b>=2;
-    if(b<4){const up=st<4;const sx=up?x+SP*0.58:x-SP*0.58;s+=`<line x1="${sx}" x2="${sx}" y1="${y}" y2="${up?y-3.4*SP:y+3.4*SP}" stroke="${col}" stroke-width="1.8"/>`}
-    if(b>=4)s+=`<ellipse cx="${x}" cy="${y}" rx="${SP*0.78}" ry="${SP*0.5}" fill="none" stroke="${col}" stroke-width="3.2"/>`;
-    else s+=`<ellipse cx="${x}" cy="${y}" rx="${SP*0.62}" ry="${SP*0.44}" transform="rotate(-20 ${x} ${y})" fill="${hollow?'#fff':col}" stroke="${col}" stroke-width="${hollow?2.6:1}"/>`;
-    if(b===3)s+=`<circle cx="${x+SP*1.05}" cy="${y-(st%2===0?SP/2:0)}" r="2.6" fill="${col}"/>`;
-    if(it.f)s+=`<text x="${x}" y="${o.below?top+7.2*SP:top-1.3*SP}" text-anchor="middle" font-size="${SP*1.15}" font-weight="700" fill="${o.below?'#DB2777':'#2563EB'}">${it.f}</text>`;
+    heads.forEach(([m,upF,fg,fBelow],hi)=>{const sm=stepOf(m),yy=yOf(sm);const hx=(two&&hi===1&&Math.abs(stepOf(it.m)-sm)<=1)?x+SP*1.15:x;
+      if(b<4){const up=upF==null?sm<4:upF;const sx=up?hx+SP*0.58:hx-SP*0.58;s+=`<line x1="${sx}" x2="${sx}" y1="${yy}" y2="${up?yy-3.4*SP:yy+3.4*SP}" stroke="${col}" stroke-width="1.8"/>`}
+      if(b>=4)s+=`<ellipse cx="${hx}" cy="${yy}" rx="${SP*0.78}" ry="${SP*0.5}" fill="none" stroke="${col}" stroke-width="3.2"/>`;
+      else s+=`<ellipse cx="${hx}" cy="${yy}" rx="${SP*0.62}" ry="${SP*0.44}" transform="rotate(-20 ${hx} ${yy})" fill="${hollow?'#fff':col}" stroke="${col}" stroke-width="${hollow?2.6:1}"/>`;
+      if(b===3)s+=`<circle cx="${hx+SP*1.05}" cy="${yy-(sm%2===0?SP/2:0)}" r="2.6" fill="${col}"/>`;
+      if(fg)s+=`<text x="${x}" y="${fBelow?top+7.2*SP:top-1.3*SP}" text-anchor="middle" font-size="${SP*1.15}" font-weight="700" fill="${fBelow?'#DB2777':'#2563EB'}">${fg}</text>`});
     if(it.lab)s+=`<text x="${x}" y="${top+6.6*SP}" text-anchor="middle" font-size="${SP*1.3}" font-weight="700" fill="#EA580C">${it.lab}</text>`;
     s+='</g>';
   });
@@ -463,7 +467,7 @@ function scene(sc){
     d.innerHTML=`<div style="width:${items.length?Math.min(90,40+items.length*14):60}%">${staffSVG(items,{space:sc.space,line:sc.line,minw:12*SP,maxh:300})}</div>`}
   else if(k==='book'){const[bw,bh]=DATA.book_size;let h='';
     if(sc.box){let b=DATA.ex[sc.box].box;let L,W,Tp,H;if(b.length===4){const c=DATA.book_crop,k=260/110;L=(b[0]-c[0])*k;W=(b[2]-b[0])*k;Tp=(b[1]-c[1])*k;H=(b[3]-b[1])*k}else{L=b[0];W=b[1]-b[0];Tp=50;H=170}h=`<div class="hlbox" style="left:${L/bw*100}%;width:${W/bw*100}%;top:${Tp/bh*100}%;height:${H/bh*100}%"></div>`}
-    d.innerHTML=`<div class="bookwrap"><img src="${DATA.imgs.book}">${h}</div><div class="cap">📖 Book page ${DATA.lesson.page} · ${Object.values(DATA.ex).some(e=>e.hand==='L')?'Exercises in Touch for the Left Hand 左手練習':'Exercises in Touch for the Right Hand 右手練習'}（PDF p.${DATA.lesson.pdf}）</div>`}
+    d.innerHTML=`<div class="bookwrap"><img src="${DATA.imgs.book}">${h}</div><div class="cap">📖 Book page ${DATA.lesson.page} · ${Object.values(DATA.ex).some(e=>e.hand==='B')?'Exercises for Both Hands Together 兩手練習':Object.values(DATA.ex).some(e=>e.hand==='L')?'Exercises in Touch for the Left Hand 左手練習':'Exercises in Touch for the Right Hand 右手練習'}（PDF p.${DATA.lesson.pdf}）</div>`}
   else if(k==='ex'){exScene(d,sc.ex,sc)}
   stage.innerHTML='';stage.appendChild(d);
   return d;
@@ -474,7 +478,11 @@ function setAction(big,lab,labzh,extra=''){if(ZH&&labzh){const t=lab;lab=labzh;l
 function listenAction(lab='Your turn!',zh='換你彈！'){setAction('🎹',lab,zh,'<div id="level"><div></div></div>')}
 
 // ---------------- exercise model
-function exNotes(exk){const e=DATA.ex[exk];const ms=e.measures||[e.bar,[e.end]];const out=[];ms.forEach((M,mi)=>M.forEach(([m,b,f])=>out.push({m,b,f,mi})));return out}
+function exNotes(exk){const e=DATA.ex[exk];const ms=e.measures||[e.bar,[e.end]];const out=[];ms.forEach((M,mi)=>M.forEach(([m,b,f,m2,f2])=>out.push({m,b,f,mi,m2:m2??null,f2:f2??null})));return out}
+const both=s=>s.m2!=null?[s.m,s.m2]:[s.m];
+const hit2=(m,s)=>sameNote(m,s.m)||(s.m2!=null&&sameNote(m,s.m2));
+const setBoth=(s,c)=>both(s).forEach(m=>keySet(m,c));
+const playBoth=(s,dur,when,vel)=>both(s).forEach(m=>pianoNote(m,dur,when,vel));
 function exRep(exk){return DATA.ex[exk].rep||[0,0]}
 function expand(exk){ // -> list of {m,b,f,round,k}
   const W=exNotes(exk),[r0,r1]=exRep(exk),nm=W[W.length-1].mi+1,seq=[];
@@ -490,18 +498,18 @@ function exLayout(exk){const W=exNotes(exk),[r0,r1]=exRep(exk),nm=W[W.length-1].
     if(n.mi===r0&&r0>0&&(k===0||W[k-1].mi!==n.mi))it.push({bar:'bar'});
     map[k]=it.length;it.push({note:k})});
   it.push({bar:r1===nm-1?'rep':'end'});return {it,map}}
-function exItems(exk,state={}){const W=exNotes(exk);return exLayout(exk).it.map(x=>x.note!=null?Object.assign({m:W[x.note].m,b:W[x.note].b,f:W[x.note].f},state[x.note]||{}):x)}
+function exItems(exk,state={}){const W=exNotes(exk);return exLayout(exk).it.map(x=>x.note!=null?Object.assign({m:W[x.note].m,b:W[x.note].b,f:W[x.note].f,m2:W[x.note].m2,f2:W[x.note].f2},state[x.note]||{}):x)}
 function exScene(d,exk,o={}){
   const e=DATA.ex[exk];
   d.innerHTML=`<div style="display:flex;gap:18px;align-items:center"><div class="round" id="roundLab"></div><div style="font-size:26px;font-weight:700">${T(e.title,'第 '+e.title.replace('No. ','')+' 首')}</div><div class="hold" id="holdLab"></div></div>
   <div id="exStaff" style="position:relative;width:min(94%,${exNotes(exk).length>5?880:640}px)"></div><div id="exKbd" style="width:100%"></div>`;
-  const lowEx=Math.min(...exNotes(exk).map(n=>n.m))<72;d.querySelector('#exKbd').appendChild(kbdSVG({lo:lowEx?48:60,hi:lowEx?72:84,maxh:200}));
+  const NN=exNotes(exk),twoH=NN.some(n=>n.m2!=null);const lowEx=Math.min(...NN.map(n=>n.m))<72;d.querySelector('#exKbd').appendChild(kbdSVG({lo:twoH||lowEx?48:60,hi:twoH?84:(lowEx?72:84),maxh:200}));
   drawEx(d,exk,o.state||{});
-  const fm={};exNotes(exk).forEach(n=>{if(fm[n.m]==null)fm[n.m]=n.f});setTimeout(()=>fingerOnKeys(fm),0);
+  const fm={},fm2={};NN.forEach(n=>{if(fm[n.m]==null)fm[n.m]=n.f;if(n.m2!=null&&fm2[n.m2]==null)fm2[n.m2]=n.f2});setTimeout(()=>fingerOnKeys(fm,fm2),0);
 }
 function drawEx(root,exk,state,repOn){
   const box=(root||document).querySelector('#exStaff');if(!box)return;
-  box.innerHTML=staffSVG(exItems(exk,state),{time:DATA.ex[exk].time,maxh:240,below:DATA.ex[exk].hand==='L'});
+  box.innerHTML=staffSVG(exItems(exk,state),{time:DATA.ex[exk].time,maxh:240,below:DATA.ex[exk].hand==='L'||DATA.ex[exk].hand==='B'});
   if(state._showRep){const r=box.querySelectorAll('svg rect');}
 }
 function noteXY(i){ // index into items of current ex staff -> client coords
@@ -624,8 +632,8 @@ async function exListen(exk,seq,my,bpm,wrong,art){
   for(let i=0;i<seq.length;i++){const s=seq[i];roundLabel(s.round);
     const m=(wrong&&wrong.at===i)?wrong.m:s.m;
     const extra={};if(wrong&&wrong.show&&wrong.at===i){extra[s.k]={col:'#EF4444',hl:true}}
-    drawEx(null,exk,Object.assign(stateFor(exk,seq,i),extra));keyClearAll();keySet(m,'#FDE68A');
-    pianoNote(m,art==='stacc'?Math.min(0.22,s.b*spb*0.25):s.b*spb*0.95,0,0.75);if(art==='stacc')setTimeout(()=>keyClearAll(),220);await sleep(s.b*spb*1000);ck(my);
+    drawEx(null,exk,Object.assign(stateFor(exk,seq,i),extra));keyClearAll();keySet(m,'#FDE68A');if(s.m2!=null)keySet(s.m2,'#FDE68A');
+    const du=art==='stacc'?Math.min(0.22,s.b*spb*0.25):s.b*spb*0.95;pianoNote(m,du,0,0.75);if(s.m2!=null)pianoNote(s.m2,du,0,0.7);if(art==='stacc')setTimeout(()=>keyClearAll(),220);await sleep(s.b*spb*1000);ck(my);
   }
   keyClearAll();roundLabel(-1);
 }
@@ -636,15 +644,16 @@ async function exWait(exk,seq,my,st){
     const extra={};if(!revealed)hidden.forEach(h=>{const cur=s.k===h;extra[h]=cur?{hidden:true,hl:true}:{hidden:true}});
     drawEx(null,exk,Object.assign(stateFor(exk,seq,i),extra));keyClearAll();
     if(st.teacher&&st.teacher.includes(s.mi)){const spb=60/(st.bpm||66);drawEx(null,exk,Object.assign(stateFor(exk,seq,i),{[s.k]:{hl:true,col:'#7C3AED'}}));
-      setAction('👩‍🏫','Sunny plays','老師彈');keySet(s.m,'#C4B5FD');pianoNote(s.m,s.b*spb*0.95,0,0.7);await sleep(s.b*spb*1000);ck(my);keyClearAll();
+      setAction('👩‍🏫','Sunny plays','老師彈');setBoth(s,'#C4B5FD');playBoth(s,s.b*spb*0.95,0,0.7);await sleep(s.b*spb*1000);ck(my);keyClearAll();
       if(!(seq[i+1]&&st.teacher.includes(seq[i+1].mi)))listenAction('Your turn!','換你！');continue}
     const isHidden=!revealed&&hidden.has(s.k);window.__want=s.m;
-    if(!isHidden)keySet(s.m,'#FDE68A');
+    if(!isHidden)setBoth(s,'#FDE68A');
     let wrong=0;
     while(true){const r=await waitNote(my,0);ck(my);
-      if(sameNote(r.m,s.m)){keyFlash(r.m,'#22C55E',500);noiseSfx('pop');vols.push(r.v);if(isHidden){if(st.memory)hidden.delete(s.k);else{revealed=true;confetti()}}break}
+      if(exWait._lh&&performance.now()-exWait._lh.t<650&&exWait._lh.s.m2!=null&&hit2(r.m,exWait._lh.s)&&!hit2(r.m,s))continue;
+      if(hit2(r.m,s)){exWait._lh={t:performance.now(),s};keyFlash(r.m,'#22C55E',500);noiseSfx('pop');vols.push(r.v);if(isHidden){if(st.memory)hidden.delete(s.k);else{revealed=true;confetti()}}break}
       keyFlash(r.m,'#EF4444');wrong++;
-      if(wrong===2){if(isHidden)keySet(s.m,'#FDE68A');const lk=DATA.pools.look[String(72+(s.m%12))];if(lk)await sayD(lk,my);listenAction()}
+      if(wrong===2){if(isHidden)setBoth(s,'#FDE68A');const lk=DATA.pools.look[String(72+(s.m%12))];if(lk)await sayD(lk,my);listenAction()}
     }
     if(isHidden&&!st.memory){await pool('praise',my);listenAction()}
   }
@@ -658,6 +667,7 @@ async function exWait(exk,seq,my,st){
   confetti();cheerSfx();await pool('praise',my);
 }
 const accOf=(m,a)=>a==='oct'?m+12:m+12+({0:4,2:3,4:3,5:4,7:4,9:3,11:3}[m%12]||4);
+const accNote=(n,a)=>a==='L'?n.m2:a==='R'?n.m:accOf(n.m,a);
 async function exBeat(exk,seq,my,st){
   const e=DATA.ex[exk],bpm=st.bpm||60,spb=60/bpm;
   drawEx(null,exk,{});keyClearAll();
@@ -673,16 +683,17 @@ async function exBeat(exk,seq,my,st){
   const start=performance.now()/1000;
   const ball=document.createElement('div');ball.className='ball';stage.appendChild(ball);
   const hits=new Array(tl.length).fill(null);
-  if(st.acc)tl.forEach(n=>pianoNote(accOf(n.m,st.acc),n.b*spb*0.95,n.t*spb,0.4,true));
+  if(st.acc)tl.forEach(n=>{const a=accNote(n,st.acc);if(a!=null)pianoNote(a,n.b*spb*0.95,n.t*spb,st.acc.length===1?0.6:0.4,true)});
+  const mt=st.acc==='L'?((m,n)=>sameNote(m,n.m)):st.acc==='R'?((m,n)=>n.m2!=null&&sameNote(m,n.m2)):hit2;
   const f=(m)=>{const now=performance.now()/1000-start;const bt=now/spb;
-    if(st.acc&&tl.some(n=>accOf(n.m,st.acc)===m&&bt>n.t-0.5&&bt<n.t+n.b+0.5))return;
+    if(st.acc&&tl.some(n=>accNote(n,st.acc)===m&&bt>n.t-0.5&&bt<n.t+n.b+0.5))return;
     // nearest unmatched note in window
     const inW=n=>bt>n.t-0.55&&bt<n.t+Math.min(0.75,n.b*0.8)+0.1;
-    let best=-1,bd=9;tl.forEach((n,i)=>{if(hits[i]||!inW(n)||!sameNote(m,n.m))return;const d=Math.abs(bt-n.t);if(d<bd){bd=d;best=i}});
-    if(best<0){if(tl.some((n,i)=>hits[i]==='ok'&&sameNote(m,n.m)&&bt<n.t+n.b+0.3))return; // re-detection of a note already counted
+    let best=-1,bd=9;tl.forEach((n,i)=>{if(hits[i]||!inW(n)||!mt(m,n))return;const d=Math.abs(bt-n.t);if(d<bd){bd=d;best=i}});
+    if(best<0){if(tl.some((n,i)=>hits[i]==='ok'&&mt(m,n)&&bt<n.t+n.b+0.3))return; // re-detection of a note already counted
       tl.forEach((n,i)=>{if(hits[i]||!inW(n))return;const d=Math.abs(bt-n.t);if(d<bd){bd=d;best=i}})}
     if(best<0){keyFlash(m,'#EF4444');return}
-    const ok=sameNote(m,tl[best].m);hits[best]=ok?'ok':'no';keyFlash(m,ok?'#22C55E':'#EF4444',350);
+    const ok=mt(m,tl[best]);hits[best]=ok?'ok':'no';keyFlash(m,ok?'#22C55E':'#EF4444',350);
   };
   listeners.add(f);
   try{
@@ -694,7 +705,7 @@ async function exBeat(exk,seq,my,st){
       const k=idxToItem(exk,s);const stt={};stt[s.k]={hl:true};
       // colour results of the current round on staff
       tl.forEach((n,i)=>{if(hits[i]&&n.round===s.round){stt[n.k]=Object.assign(stt[n.k]||{},{col:hits[i]==='ok'?'#16A34A':'#DC2626'})}});
-      if(!exBeat._last||exBeat._last!==JSON.stringify(stt)){drawEx(null,exk,stt);exBeat._last=JSON.stringify(stt);keyClearAll();keySet(s.m,'#FDE68A')}
+      if(!exBeat._last||exBeat._last!==JSON.stringify(stt)){drawEx(null,exk,stt);exBeat._last=JSON.stringify(stt);keyClearAll();setBoth(s,'#FDE68A')}
       // ball: bounce from note ci towards ci+1
       const p0=noteXY(idxToItem(exk,s));const nx=tl[ci+1]?noteXY(idxToItem(exk,tl[ci+1])):p0;
       if(p0){const frac=Math.min(1,Math.max(0,(bt-s.t)/s.b));const beatFrac=((bt-s.t)%1+1)%1;
@@ -723,7 +734,7 @@ H.oops=async(st,my)=>{const exk=st.ex;const seq=expand(exk);scene({k:'ex',ex:exk
   await sayD(st.show,my);await sleep(300)};
 H.guess=async(st,my)=>{const gsc=st.scene||{k:'mystery'};scene(gsc);setAction('🎧','Listen','仔細聽');await sayD(st,my);
   const seq=st.notes?st.notes.map(m=>({m,b:1})):expand(st.ex);const spb=60/(st.bpm||72);
-  for(const s of seq){pianoNote(s.m,s.art==='stacc'||st.art==='stacc'?0.2:s.b*spb*0.95,0,0.75);await sleep(s.b*spb*1000);ck(my)}
+  for(const s of seq){playBoth(s,s.art==='stacc'||st.art==='stacc'?0.2:s.b*spb*0.95,0,0.75);await sleep(s.b*spb*1000);ck(my)}
   await sleep(300);
   await H.choice(Object.assign({},st.ask,{scene:gsc,opts:st.opts,right:st.right,wrong:st.wrong}),my)};
 H.conduct=async(st,my)=>{scene(st.scene);setAction('🎼','Conductor','指揮家');await sayD(st,my);
@@ -839,10 +850,10 @@ if(window.__VIDEO){
       const extra={};if(!revealed)hidden.forEach(h=>{const cur=s.k===h;extra[h]=cur?{hidden:true,hl:true}:{hidden:true}});
       drawEx(null,exk,Object.assign(stateFor(exk,seq,i),extra));keyClearAll();
       if(st.teacher&&st.teacher.includes(s.mi)){const spb=60/(st.bpm||66);drawEx(null,exk,Object.assign(stateFor(exk,seq,i),{[s.k]:{hl:true,col:'#7C3AED'}}));
-        setAction('👩‍🏫','Sunny plays','老師彈');keySet(s.m,'#C4B5FD');pianoNote(s.m,s.b*spb*0.95,0,0.7);await sleep(s.b*spb*1000);ck(my);keyClearAll();continue}
-      const isHidden=!revealed&&hidden.has(s.k);if(!isHidden)keySet(s.m,'#FDE68A');
+        setAction('👩‍🏫','Sunny plays','老師彈');setBoth(s,'#C4B5FD');playBoth(s,s.b*spb*0.95,0,0.7);await sleep(s.b*spb*1000);ck(my);keyClearAll();continue}
+      const isHidden=!revealed&&hidden.has(s.k);if(!isHidden)setBoth(s,'#FDE68A');
       await cd(isHidden?(st.memory?2.4:4):(st.teacher?1.6:2),isHidden?(st.memory?'From memory!':'Find the hiding note!'):'Play!',isHidden?(st.memory?'用記憶彈！':'找出躲起來的音！'):'彈！',my,isHidden?(st.memory?'🧠':'❓'):String(s.f));
-      keySet(s.m,'#22C55E');pianoNote(s.m,s.b*0.7,0,vel);await sleep(700);ck(my);
+      setBoth(s,'#22C55E');playBoth(s,s.b*0.7,0,vel);await sleep(700);ck(my);
       if(isHidden){if(st.memory){hidden.delete(s.k)}else{revealed=true;drawEx(null,exk,stateFor(exk,seq,i));confetti();await pool('praise',my)}}
     }
     keyClearAll();drawEx(null,exk,{});roundLabel(-1);confetti();cheerSfx();
@@ -852,12 +863,12 @@ if(window.__VIDEO){
     const cnt=DATA.pools.count;
     for(let b=0;b<e.beats;b++){const ts=performance.now();setAction(String(b+1),'Count in…','預備拍');playClip(cnt[b%4].audio);await sleep(spb*1000-(performance.now()-ts));ck(my)}
     setAction('⚽','Play with the ball!','跟著球彈！');const start=performance.now()/1000;
-    tl.forEach(n=>pianoNote(n.m,n.b*spb*0.95,n.t*spb,0.55));if(st.acc)tl.forEach(n=>pianoNote(accOf(n.m,st.acc),n.b*spb*0.95,n.t*spb,0.4));
+    tl.forEach(n=>playBoth(n,n.b*spb*0.95,n.t*spb,0.55));if(st.acc&&st.acc.length>1)tl.forEach(n=>pianoNote(accOf(n.m,st.acc),n.b*spb*0.95,n.t*spb,0.4));
     const ball=document.createElement('div');ball.className='ball';stage.appendChild(ball);let lastKey='';
     try{while(true){ck(my);const bt=(performance.now()/1000-start)/spb;if(bt>total+0.3)break;
       let ci=tl.length-1;for(let i=0;i<tl.length;i++){if(bt<tl[i].t+tl[i].b){ci=i;break}}const s=tl[ci];roundLabel(s.round);
       const stt={};tl.forEach((n,i)=>{if(i<ci&&n.round===s.round)stt[n.k]={col:'#16A34A'}});stt[s.k]={hl:true};
-      const key=JSON.stringify(stt);if(key!==lastKey){drawEx(null,exk,stt);lastKey=key;keyClearAll();keySet(s.m,'#22C55E')}
+      const key=JSON.stringify(stt);if(key!==lastKey){drawEx(null,exk,stt);lastKey=key;keyClearAll();setBoth(s,'#22C55E')}
       const p0=noteXY(idxToItem(exk,s));const nx=tl[ci+1]?noteXY(idxToItem(exk,tl[ci+1])):p0;
       if(p0){const frac=Math.min(1,Math.max(0,(bt-s.t)/s.b));const bf=((bt-s.t)%1+1)%1;const x=s.b>1?p0.x:p0.x+(nx.x-p0.x)*frac;const y=p0.y-16-Math.sin(Math.PI*bf)*34;ball.style.left=(x-15)+'px';ball.style.top=(y-15)+'px'}
       await sleep(30)}}finally{ball.remove()}
@@ -894,5 +905,5 @@ if(window.__VIDEO){
 }
 window.__T={emitNote,runPart,H,Det,opt,DATA,listeners,startMic};
 </script>
-</body>
+<a href="index.html" style="position:fixed;left:12px;bottom:12px;z-index:99999;background:#fff;border:2px solid #F59E0B;border-radius:999px;padding:6px 14px;font:700 15px sans-serif;color:#B45309;text-decoration:none;box-shadow:0 2px 0 #F5D58A">🏠 目錄</a></body>
 </html>
