@@ -675,11 +675,11 @@ async function exWait(exk,seq,my,st){
     let wrong=0;
     while(true){const r=await waitNote(my,0);ck(my);
       if(exWait._lh&&performance.now()-exWait._lh.t<650&&exWait._lh.s.m2!=null&&hit2(r.m,exWait._lh.s)&&!hit2(r.m,s))continue;
-      if(hit2(r.m,s)){exWait._lh={t:performance.now(),s};keyFlash(r.m,'#22C55E',500);noiseSfx('pop');vols.push(r.v);if(isHidden){if(st.memory)hidden.delete(s.k);else{revealed=true;confetti()}}break}
+      if(hit2(r.m,s)){exWait._lh={t:performance.now(),s};keyFlash(r.m,'#22C55E',500);noiseSfx('pop');vols.push(r.v);if(isHidden){if(st.memory||(st.hide&&st.hide.length>1&&hidden.size>1))hidden.delete(s.k);else{revealed=true;confetti()}}break}
       keyFlash(r.m,'#EF4444');wrong++;
       if(wrong===2){if(isHidden)setBoth(s,'#FDE68A');const lk=DATA.pools.look[String(72+(s.m%12))];if(lk)await sayD(lk,my);listenAction()}
     }
-    if(isHidden&&!st.memory){await pool('praise',my);listenAction()}
+    if(isHidden&&!st.memory&&revealed){await pool('praise',my);listenAction()}
   }
   // hold last note
   $('#holdLab')&&($('#holdLab').textContent=T('Hold it! ✋','按住！✋'));
@@ -810,7 +810,7 @@ H.order=async(st,my)=>{const exk=st.ex;const seq=expand(exk);scene({k:'ex',ex:ex
   const W=exNotes(exk);const nm=W[W.length-1].mi+1;let next=0;
   while(next<nm){ck(my);const b=await new Promise((res,rej)=>{cards.forEach(c=>{c.onclick=()=>{clearInterval(iv);res(c)}});const iv=setInterval(()=>{if(my!==RUN){clearInterval(iv);rej(ABORT)}},200)});
     const mi=+b.dataset.mi;await playMeasure(exk,mi,st.bpm);
-    if(mi===next){b.classList.add('ok');b.onclick=null;d.querySelector('#ordAns').appendChild(b);noiseSfx('pop');next++;}
+    if(mi===next){b.classList.add('ok');b.onclick=null;b.style.minWidth='0';b.style.flex='0 1 24%';d.querySelector('#ordAns').appendChild(b);noiseSfx('pop');next++;}
     else{b.classList.add('no');await sleep(450);b.classList.remove('no');if(st.wrong)await sayD(st.wrong,my)}}
   confetti();cheerSfx();if(st.right)await sayD(st.right,my);await exListen(exk,seq,my,st.bpm||66)};
 H.ladder=async(st,my)=>{const R=st.rungs;
@@ -919,7 +919,7 @@ if(window.__VIDEO){
       const isHidden=!revealed&&hidden.has(s.k);if(!isHidden)setBoth(s,'#FDE68A');
       await cd(isHidden?(st.memory?2.4:4):(st.teacher?1.6:2),isHidden?(st.memory?'From memory!':'Find the hiding note!'):'Play!',isHidden?(st.memory?'用記憶彈！':'找出躲起來的音！'):'彈！',my,isHidden?(st.memory?'🧠':'❓'):String(s.f));
       setBoth(s,'#22C55E');playBoth(s,s.b*0.7,0,vel);await sleep(700);ck(my);
-      if(isHidden){if(st.memory){hidden.delete(s.k)}else{revealed=true;drawEx(null,exk,stateFor(exk,seq,i));confetti();await pool('praise',my)}}
+      if(isHidden){if(st.memory||(st.hide&&st.hide.length>1&&hidden.size>1)){hidden.delete(s.k);noiseSfx('pop')}else{revealed=true;drawEx(null,exk,stateFor(exk,seq,i));confetti();await pool('praise',my)}}
     }
     keyClearAll();drawEx(null,exk,{});roundLabel(-1);confetti();cheerSfx();
     await pool(st.compare?'dyn_ok':'praise',my)};
@@ -959,7 +959,7 @@ if(window.__VIDEO){
   H.order=async(st,my)=>{const exk=st.ex;const seq=expand(exk);scene({k:'ex',ex:exk});setAction('👂','Listen','仔細聽');await sayD(st,my);
     await exListen(exk,seq,my,st.bpm||66);await sleep(300);const {d,cards}=orderScene(exk,st);if(st.ask)await sayD(st.ask,my);
     await cd(4,'Put them in order','照順序點卡片',my,'🧩');const W=exNotes(exk);const nm=W[W.length-1].mi+1;
-    for(let mi=0;mi<nm;mi++){const b=cards.find(c=>+c.dataset.mi===mi);await playMeasure(exk,mi,st.bpm);b.classList.add('ok');d.querySelector('#ordAns').appendChild(b);noiseSfx('pop');await sleep(500);ck(my)}
+    for(let mi=0;mi<nm;mi++){const b=cards.find(c=>+c.dataset.mi===mi);await playMeasure(exk,mi,st.bpm);b.classList.add('ok');b.style.minWidth='0';b.style.flex='0 1 24%';d.querySelector('#ordAns').appendChild(b);noiseSfx('pop');await sleep(500);ck(my)}
     confetti();cheerSfx();if(st.right)await sayD(st.right,my);await exListen(exk,seq,my,st.bpm||66)};
   H.ladder=async(st,my)=>{const R=st.rungs;for(let i=0;i<R.length;i++){scene({k:'ladder',rungs:R.map(r=>r.label),at:i,cap:st.cap});setAction('🪜','Speed ladder','速度階梯');
       await sayD(i===0?st:R[i].say,my);if(i===0&&R[0].say)await sayD(R[0].say,my);scene({k:'ex',ex:st.ex});await exBeatV(st.ex,expand(st.ex),my,{bpm:R[i].bpm})}
