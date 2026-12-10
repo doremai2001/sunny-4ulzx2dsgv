@@ -402,8 +402,9 @@ function staffSVG(items,o={}){
   if(o.time==='C')s+=`<text x="${4.7*SP}" y="${yOf(4)}" style="font-family:Bravura" font-size="${4*SP}" fill="#2B1B0B"></text>`;
   if(o.time==='24')s+=`<text x="${4.7*SP}" y="${yOf(6)}" style="font-family:Bravura" font-size="${4*SP}"></text><text x="${4.7*SP}" y="${yOf(2)}" style="font-family:Bravura" font-size="${4*SP}"></text>`;
   if(o.time==='34')s+=`<text x="${4.7*SP}" y="${yOf(6)}" style="font-family:Bravura" font-size="${4*SP}"></text><text x="${4.7*SP}" y="${yOf(2)}" style="font-family:Bravura" font-size="${4*SP}"></text>`;
+  if(o.time==='68')s+=`<text x="${4.7*SP}" y="${yOf(6)}" style="font-family:Bravura" font-size="${4*SP}">\uE086</text><text x="${4.7*SP}" y="${yOf(2)}" style="font-family:Bravura" font-size="${4*SP}">\uE088</text>`;
   if(o.repStart){const x=(o.time?7.4:4.6)*SP;s+=`<rect x="${x}" y="${top}" width="5" height="${4*SP}" fill="#2B1B0B"/><rect x="${x+8}" y="${top}" width="2" height="${4*SP}" fill="#2B1B0B"/><circle cx="${x+16}" cy="${top+1.5*SP}" r="2.6" fill="#2B1B0B"/><circle cx="${x+16}" cy="${top+2.5*SP}" r="2.6" fill="#2B1B0B"/>`}
-  const BM={};let beamS='';['R','L'].forEach(v=>{let run=[];const BN=o.beam||(o.time==='34'?2:4);const flush=()=>{for(let a=0;a<run.length;a+=BN){const g=run.slice(a,a+BN);if(g.length<2){if(g.length)BM[g[0].i+v]={flag:true};continue}
+  const BM={};let beamS='';['R','L'].forEach(v=>{let run=[];const BN=o.beam||(o.time==='34'?2:o.time==='68'?3:4);const flush=()=>{for(let a=0;a<run.length;a+=BN){const g=run.slice(a,a+BN);if(g.length<2){if(g.length)BM[g[0].i+v]={flag:true};continue}
       const sts=g.map(q=>stepOf(q.m));const up=o.hand==='B'?v==='R':(sts.reduce((x,y)=>x+y,0)/sts.length<4);const ys=sts.map(yOf);const by=up?Math.min(...ys)-3.1*SP:Math.max(...ys)+3.1*SP;g.forEach(q=>{BM[q.i+v]={y:by,up}});
       const dx=up?SP*0.58:-SP*0.58;beamS+=`<line x1="${L.pos[g[0].i].x+dx-0.9}" x2="${L.pos[g[g.length-1].i].x+dx+0.9}" y1="${by+(up?SP*0.22:-SP*0.22)}" y2="${by+(up?SP*0.22:-SP*0.22)}" stroke="#2B1B0B" stroke-width="${SP*0.5}"/>`}run=[]};
     items.forEach((it,i)=>{if(!it||it.bar){flush();return}if(it.hidden){flush();return}let m=null,bb=null;
@@ -419,10 +420,12 @@ function staffSVG(items,o={}){
       else s+=`<rect x="${x}" y="${top}" width="2" height="${4*SP}" fill="#2B1B0B"/>`;
       return}
     const x=p.x;const col=it.col||'#2B1B0B';const two=it.m2!=null;
+    const r8=(xx,yy,c)=>`<circle cx="${xx-0.32*SP}" cy="${yy-0.55*SP}" r="${0.3*SP}" fill="${c}"/><path d="M${xx-0.32*SP} ${yy-0.32*SP} Q${xx+0.15*SP} ${yy-0.25*SP} ${xx+0.5*SP} ${yy-0.75*SP} L${xx-0.02*SP} ${yy+1.0*SP}" fill="none" stroke="${c}" stroke-width="${0.22*SP}" stroke-linecap="round"/>`;
     if(it.rest){const yc=top+2*SP;s+=`<g class="nt" data-i="${i+(o.i0||0)}">`+(it.hl?`<circle cx="${x}" cy="${yc}" r="${SP*1.5}" fill="#FDE68A" class="finger-hl"/>`:'');
       const rc=it.col||'#2B1B0B';
       if(it.b>=4)s+=`<rect x="${x-SP*0.6}" y="${top+SP}" width="${SP*1.2}" height="${SP*0.5}" fill="${rc}"/>`;
       else if(it.b>=2)s+=`<rect x="${x-SP*0.6}" y="${top+1.5*SP}" width="${SP*1.2}" height="${SP*0.5}" fill="${rc}"/>`;
+      else if(it.b<1)s+=r8(x,top+2*SP,rc);
       else s+=`<path d="M${x-0.25*SP} ${top+0.9*SP} L${x+0.45*SP} ${top+1.8*SP} L${x-0.15*SP} ${top+2.4*SP} L${x+0.45*SP} ${top+3.1*SP} C${x-0.5*SP} ${top+2.7*SP} ${x-0.6*SP} ${top+3.5*SP} ${x+0.1*SP} ${top+3.9*SP} C${x-0.9*SP} ${top+3.6*SP} ${x-0.8*SP} ${top+2.7*SP} ${x+0.05*SP} ${top+2.9*SP} L${x-0.55*SP} ${top+2.1*SP} L${x+0.05*SP} ${top+1.6*SP} Z" fill="${rc}"/>`;
       s+='</g>';PV=null;return}
     const st=stepOf(it.m),y=yOf(st);
@@ -437,11 +440,12 @@ function staffSVG(items,o={}){
       for(let l=10;l<=sm;l+=2)s+=`<line x1="${x-SP*0.95}" x2="${x+SP*0.95}" y1="${yOf(l)}" y2="${yOf(l)}" stroke="#4B3B2B" stroke-width="1.6"/>`});
     if(it.hidden){s+=`<rect x="${x-SP*1.1}" y="${top-SP*0.6}" width="${SP*2.2}" height="${SP*(two?7:5.2)}" rx="8" fill="#A78BFA"/><text x="${x}" y="${top+SP*3}" text-anchor="middle" font-size="${SP*2.4}" font-weight="700" fill="#fff">?</text></g>`;return}
     heads.forEach(([m,upF,fg,fBelow,bb],hi)=>{const b=bb||it.b||1,hollow=b>=2;const sm=stepOf(m),yy=yOf(sm);const hx=(two&&hi===1&&Math.abs(stepOf(it.m)-sm)===1)?x+SP*1.15:(it.m3!=null&&hi===heads.length-1&&hi>0&&Math.abs(stepOf(heads[hi-1][0])-sm)<=1)?x+SP*1.15:x;
-      let bmYd=null;if(b<4){const bm=BM[i+((two?hi>=1:(it.lh||o.hand==='L'))?'L':'R')];const bmy=bm&&bm.y!=null;const up=bmy?bm.up:(upF==null?sm<4:upF);if(bmy&&!up)bmYd=bm.y;const sx=up?hx+SP*0.58:hx-SP*0.58;const ye=bmy?bm.y:(up?yy-3.4*SP:yy+3.4*SP);s+=`<line x1="${sx}" x2="${sx}" y1="${yy}" y2="${ye}" stroke="${col}" stroke-width="1.8"/>`;if(b<1&&!bmy)s+=`<path d="M${sx} ${ye} q${SP*1.0} ${(up?1:-1)*SP*0.75} ${SP*0.55} ${(up?1:-1)*SP*2.0}" fill="none" stroke="${col}" stroke-width="2.8"/>`}
+      let bmYd=null,bmYu=null,flD=false;if(b<4){const bm=BM[i+((two?hi>=1:(it.lh||o.hand==='L'))?'L':'R')];const bmy=bm&&bm.y!=null;const up=bmy?bm.up:(upF==null?sm<4:upF);if(bmy&&!up)bmYd=bm.y;if(bmy&&up)bmYu=bm.y;const sx=up?hx+SP*0.58:hx-SP*0.58;const ye=bmy?bm.y:(up?yy-3.4*SP:yy+3.4*SP);s+=`<line x1="${sx}" x2="${sx}" y1="${yy}" y2="${ye}" stroke="${col}" stroke-width="1.8"/>`;if(b<1&&!bmy&&!up)flD=true;if(b<1&&!bmy)s+=`<path d="M${sx} ${ye} q${SP*1.0} ${(up?1:-1)*SP*0.75} ${SP*0.55} ${(up?1:-1)*SP*2.0}" fill="none" stroke="${col}" stroke-width="2.8"/>`}
       if(b>=4)s+=`<ellipse cx="${hx}" cy="${yy}" rx="${SP*0.78}" ry="${SP*0.5}" fill="none" stroke="${col}" stroke-width="3.2"/>`;
       else s+=`<ellipse cx="${hx}" cy="${yy}" rx="${SP*0.62}" ry="${SP*0.44}" transform="rotate(-20 ${hx} ${yy})" fill="${hollow?'#fff':col}" stroke="${col}" stroke-width="${hollow?2.6:1}"/>`;
       if(b===3||b===1.5)s+=`<circle cx="${hx+SP*1.05}" cy="${yy-(sm%2===0?SP/2:0)}" r="2.6" fill="${col}"/>`;
-      if(fg&&!it.tie&&!(hi===0&&it.tR)&&!(hi===1&&it.tL))s+=`<text x="${x}" y="${fBelow?Math.max(top+7.2*SP,yy+2.4*SP,bmYd!=null?bmYd+1.75*SP:0):Math.min(top-1.3*SP,yy-1.7*SP)}" text-anchor="middle" font-size="${SP*1.15}" font-weight="700" fill="${fBelow?'#DB2777':'#2563EB'}">${fg}</text>`});
+      if(fg&&!it.tie&&!(hi===0&&it.tR)&&!(hi===1&&it.tL))s+=`<text x="${x}" y="${fBelow?Math.max(top+7.2*SP,yy+2.4*SP,bmYd!=null?bmYd+1.75*SP:0,flD?yy+4.7*SP:0):((yF,bu)=>(bu!=null&&Math.abs(yF-(bu+0.3*SP))<1.0*SP)?bu-0.75*SP:yF)(Math.min(top-1.3*SP,yy-1.7*SP),bmYu)}" text-anchor="middle" font-size="${SP*1.15}" font-weight="700" fill="${fBelow?'#DB2777':'#2563EB'}">${fg}</text>`});
+    if(it.zR)s+=r8(x,top+0.95*SP,'#2B1B0B');if(it.zL)s+=r8(x,top+5.3*SP,'#2B1B0B');
     PV={x};
     const bR_=BM[i+'R'],bL_=BM[i+'L'];if(it.lab)s+=`<text x="${x}" y="${it.labTop?Math.min(top-1.5*SP,yOf(Math.max(...heads.map(h=>stepOf(h[0]))))-1.9*SP,(bR_&&bR_.y!=null&&bR_.up)?bR_.y-0.9*SP:1e9):Math.max(top+6.6*SP,yOf(Math.min(...heads.map(h=>stepOf(h[0]))))+2.5*SP,(bL_&&bL_.y!=null&&!bL_.up)?bL_.y+2.1*SP:0,(bR_&&bR_.y!=null&&!bR_.up)?bR_.y+2.1*SP:0)}" text-anchor="middle" font-size="${SP*(it.labTop?1.55:1.3)}" font-weight="700" fill="#EA580C">${it.lab}</text>`;
     s+='</g>';
@@ -506,7 +510,7 @@ function setAction(big,lab,labzh,extra=''){if(ZH&&labzh){const t=lab;lab=labzh;l
 function listenAction(lab='Your turn!',zh='換你彈！'){setAction('🎹',lab,zh,'<div id="level"><div></div></div>')}
 
 // ---------------- exercise model
-function exNotes(exk){const e=DATA.ex[exk];if(e._W)return e._W;const ms=e.measures||[e.bar,[e.end]];const out=[];ms.forEach((M,mi)=>M.forEach(([m,b,f,m2,f2,fl])=>{fl=fl||'';const o={m,b,f,mi,m2:m2??null,f2:f2??null};if(e.ott)o.ott=true;if(fl.includes('L'))o.lh=true;if(fl.includes('r')&&!fl.includes('tie'))o.rest=true;if(fl.includes('tie'))o.tie=true;const hm=fl.match(/h(\d+(?:\.\d+)?)/);if(hm)o.b2=+hm[1];const Hm=fl.match(/H(\d+(?:\.\d+)?)/);if(Hm)o.b1=+Hm[1];const xm=fl.match(/x(\d+)/);if(xm)o.m3=+xm[1];if(fl.includes('Q'))o.tR=true;if(fl.includes('K'))o.tL=true;out.push(o)}));let lR=-1,lL=-1;out.forEach((o,i)=>{if(o.rest)return;if(o.lh){if(!o.tie)lL=i;return}if(o.m!=null){if(o.tR){if(lR>=0)out[lR].xR=(out[lR].xR||0)+(o.b1||o.b)}else if(!o.tie)lR=i}if(o.m2!=null){if(o.tL){if(lL>=0)out[lL].xL=(out[lL].xL||0)+(o.b2||o.b)}else if(!o.tie)lL=i}});e._W=out;return out}
+function exNotes(exk){const e=DATA.ex[exk];if(e._W)return e._W;const ms=e.measures||[e.bar,[e.end]];const out=[];ms.forEach((M,mi)=>M.forEach(([m,b,f,m2,f2,fl])=>{fl=fl||'';const o={m,b,f,mi,m2:m2??null,f2:f2??null};if(e.ott)o.ott=true;if(fl.includes('L'))o.lh=true;if(fl.includes('r')&&!fl.includes('tie'))o.rest=true;if(fl.includes('tie'))o.tie=true;const hm=fl.match(/h(\d+(?:\.\d+)?)/);if(hm)o.b2=+hm[1];const Hm=fl.match(/H(\d+(?:\.\d+)?)/);if(Hm)o.b1=+Hm[1];const xm=fl.match(/x(\d+)/);if(xm)o.m3=+xm[1];if(fl.includes('Q'))o.tR=true;if(fl.includes('K'))o.tL=true;if(fl.includes('Y'))o.zR=true;if(fl.includes('Z'))o.zL=true;out.push(o)}));let lR=-1,lL=-1;out.forEach((o,i)=>{if(o.rest)return;if(o.lh){if(!o.tie)lL=i;return}if(o.m!=null){if(o.tR){if(lR>=0)out[lR].xR=(out[lR].xR||0)+(o.b1||o.b)}else if(!o.tie)lR=i}if(o.m2!=null){if(o.tL){if(lL>=0)out[lL].xL=(out[lL].xL||0)+(o.b2||o.b)}else if(!o.tie)lL=i}});e._W=out;return out}
 const both=s=>[s.tR?null:s.m,s.tL?null:s.m2,s.m3].filter(x=>x!=null);
 const hit2=(m,s)=>(!s.tR&&sameNote(m,s.m))||(s.m2!=null&&!s.tL&&sameNote(m,s.m2))||(s.m3!=null&&sameNote(m,s.m3));
 const setBoth=(s,c)=>both(s).forEach(m=>keySet(m,c));
@@ -526,18 +530,19 @@ function exLayout(exk){const W=exNotes(exk),[r0,r1]=exRep(exk),nm=W[W.length-1].
     if(n.mi===r0&&r0>0&&(k===0||W[k-1].mi!==n.mi)){if(it.length&&it[it.length-1].bar)it[it.length-1].bar='repL';else it.push({bar:'repL'})}
     map[k]=it.length;const V_=DATA.ex[exk].volta;const fst=(k===0||W[k-1].mi!==n.mi);it.push(V_&&fst&&(n.mi===V_[0]||n.mi===V_[1])?{note:k,volta:n.mi===V_[0]?1:2}:{note:k})});
   it.push({bar:r1===nm-1?'rep':'end'});return {it,map}}
-function exItems(exk,state={}){const W=exNotes(exk);return exLayout(exk).it.map(x=>x.note!=null?Object.assign({m:W[x.note].m,b:W[x.note].b,f:W[x.note].f,m2:W[x.note].m2,f2:W[x.note].f2,lh:W[x.note].lh,tie:W[x.note].tie,b2:W[x.note].b2,b1:W[x.note].b1,m3:W[x.note].m3,rest:W[x.note].rest,tR:W[x.note].tR,tL:W[x.note].tL,ott:W[x.note].ott,volta:x.volta},state[x.note]||{}):x)}
+function exItems(exk,state={}){const W=exNotes(exk);return exLayout(exk).it.map(x=>x.note!=null?Object.assign({m:W[x.note].m,b:W[x.note].b,f:W[x.note].f,m2:W[x.note].m2,f2:W[x.note].f2,lh:W[x.note].lh,tie:W[x.note].tie,b2:W[x.note].b2,b1:W[x.note].b1,m3:W[x.note].m3,rest:W[x.note].rest,tR:W[x.note].tR,tL:W[x.note].tL,ott:W[x.note].ott,volta:x.volta,zR:W[x.note].zR,zL:W[x.note].zL},state[x.note]||{}):x)}
 function exScene(d,exk,o={}){
   const e=DATA.ex[exk];
   d.innerHTML=`<div style="display:flex;gap:18px;align-items:center"><div class="round" id="roundLab"></div><div style="font-size:26px;font-weight:700">${e.zt||T(e.title,'第 '+e.title.replace('No. ','')+' 首')}</div><div class="hold" id="holdLab"></div></div>
   <div id="exStaff" style="position:relative;width:min(94%,${exNotes(exk).length>5?880:640}px)"></div><div id="exKbd" style="width:100%"></div>`;
   const NN=exNotes(exk),twoH=NN.some(n=>n.m2!=null||n.lh);const lowEx=Math.min(...NN.filter(n=>!n.rest).map(n=>n.m))<72;const allM=[];NN.forEach(n=>{if(!n.rest){allM.push(n.m);if(n.m2!=null)allM.push(n.m2);if(n.m3!=null)allM.push(n.m3)}});const mxM=Math.max(...allM),mnM=Math.min(...allM);const kh=mnM<60&&e.mpl&&NN[NN.length-1].mi>=(e.mpl||4)?172:200;d.querySelector('#exKbd').appendChild(kbdSVG(mxM>84?{lo:mnM>=60?60:48,hi:96,maxh:200}:{lo:twoH||lowEx?48:60,hi:twoH?84:(lowEx?72:84),maxh:kh}));
+  if(o.nokbd)d.querySelector('#exKbd').style.display='none';
   drawEx(d,exk,o.state||{});
   const fm={},fm2={};NN.forEach(n=>{if(n.rest)return;if(n.lh){if(fm2[n.m]==null)fm2[n.m]=n.f;return}if(fm[n.m]==null)fm[n.m]=n.f;if(n.m2!=null&&fm2[n.m2]==null)fm2[n.m2]=n.f2});setTimeout(()=>fingerOnKeys(fm,fm2),0);
 }
 function drawEx(root,exk,state,repOn){
   const box=(root||document).querySelector('#exStaff');if(!box)return;
-  const E=DATA.ex[exk];const its=exItems(exk,state);const bo={below:E.hand==='L'||E.hand==='B',hand:E.hand};
+  const E=DATA.ex[exk];const its=exItems(exk,state);const bo={below:E.hand==='L'||E.hand==='B',hand:E.hand,beam:E.time==='34'?2:E.time==='68'?3:undefined};
   if(!E.mpl){box.innerHTML=staffSVG(its,Object.assign({time:E.time,maxh:240},bo));}
   else{const lines=[];let cur=[],i0=0,mc=0,st0=0;let rs=false;its.forEach((it,i)=>{cur.push(it);if(it.bar){mc++;if(mc%E.mpl===0&&i<its.length-1){let nrs=false;if(it.bar==='repL'){cur[cur.length-1]=Object.assign({},it,{bar:'bar'});nrs=true}lines.push({it:cur,i0:st0,rs});rs=nrs;cur=[];st0=i+1}}});if(cur.length)lines.push({it:cur,i0:st0,rs});
     let cl=0;lines.forEach((L,li)=>{L.it.forEach((it,j)=>{if(it.hl)cl=li})});if(state._line!=null)cl=state._line;
@@ -749,7 +754,7 @@ async function exBeat(exk,seq,my,st){
       tl.forEach((n,i)=>{if(hits[i]&&n.round===s.round){stt[n.k]=Object.assign(stt[n.k]||{},{col:hits[i]==='ok'?'#16A34A':'#DC2626'})}});
       if(!exBeat._last||exBeat._last!==JSON.stringify(stt)){drawEx(null,exk,stt);exBeat._last=JSON.stringify(stt);keyClearAll();setBoth(s,'#FDE68A')}
       // ball: bounce from note ci towards ci+1
-      const p0=noteXY(idxToItem(exk,s));const nx=tl[ci+1]?noteXY(idxToItem(exk,tl[ci+1])):p0;
+      const p0=noteXY(idxToItem(exk,s));const nx=(tl[ci+1]&&noteXY(idxToItem(exk,tl[ci+1])))||p0;
       if(p0){const frac=Math.min(1,Math.max(0,(bt-s.t)/s.b));const beatFrac=((bt-s.t)%1+1)%1;
         const x=s.b>1?p0.x:p0.x+(nx.x-p0.x)*frac;const y=p0.y-16-Math.sin(Math.PI*beatFrac)*34;ball.style.left=(x-15)+'px';ball.style.top=(y-15)+'px'}
       await sleep(30);
@@ -894,9 +899,9 @@ H.sing=async(st,my)=>{const exk=st.ex;const seq=expand(exk);scene({k:'ex',ex:exk
   const spb=60/(st.bpm||72);const W=exNotes(exk);const labs={};W.forEach((n,k)=>{labs[k]={f:null}});
   for(let c=3;c>0;c--){setAction(`<span style="font-size:56px">${c}</span>`,'Get ready','預備');noiseSfx('pop');await sleep(spb*1000);ck(my)}
   const CNT=!!st.count,beats=DATA.ex[exk].beats||4;let tb=0,lmi=-1,tick=null,lastT='';
-  if(CNT){const t0=performance.now();tick=setInterval(()=>{if(my!==RUN){clearInterval(tick);return}const hb=Math.floor((performance.now()-t0)/(spb*500)+0.03);const dn=hb%2===1;if(dn&&!st.sub)return;const txt=dn?'下':String(Math.floor(hb/2)%beats+1);if(txt+hb!==lastT){lastT=txt+hb;setAction(`<span style="font-size:${dn?46:62}px;font-weight:800;color:${dn?'#2563EB':'#EA580C'}">${txt}</span>`,'Count!','數拍子')}},25)}
+  if(CNT){const t0=performance.now();tick=setInterval(()=>{if(my!==RUN){clearInterval(tick);return}const hb=Math.floor((performance.now()-t0)/(spb*500)+0.03);const S8=DATA.ex[exk].time==='68';const dn=!S8&&hb%2===1;if(dn&&!st.sub)return;const txt=S8?String(hb%6+1):(dn?'下':String(Math.floor(hb/2)%beats+1));if(txt+hb!==lastT){lastT=txt+hb;setAction(`<span style="font-size:${dn?46:62}px;font-weight:800;color:${dn?'#2563EB':'#EA580C'}">${txt}</span>`,'Count!','數拍子')}},25)}
   try{for(let i=0;i<seq.length;i++){const s=seq[i];roundLabel(s.round);if(s.mi!==lmi){lmi=s.mi;tb=0}
-    if(CNT){if(!s.rest&&!s.tie&&!s.lh&&!s.tR)labs[s.k]={f:null,f2:null,lab:Number.isInteger(tb)?String(tb+1):'下',labTop:false,col:'#EA580C'};tb+=s.b}
+    if(CNT){if(!s.rest&&!s.tie&&!s.lh&&!s.tR)labs[s.k]={f:null,f2:null,lab:DATA.ex[exk].time==='68'?String(Math.round(tb*2)+1):(Number.isInteger(tb)?String(tb+1):'下'),labTop:false,col:'#EA580C'};tb+=s.b}
     else if(!s.rest&&!s.tie&&!s.lh&&!s.tR){labs[s.k]={f:null,lab:nameOf(s.m),labTop:true,col:'#EA580C'};setAction(`<span style="font-size:58px;font-weight:800;color:#EA580C">${nameOf(s.m)}</span>`,'Sing!','大聲唱！')}
     drawEx(null,exk,Object.assign({},labs,{[s.k]:Object.assign({},labs[s.k],{hl:true})}));keyClearAll();
     if(!s.rest&&!s.tie){if(!s.tR)keySet(s.m,'#FDE68A');if(s.m2!=null&&!s.tL)keySet(s.m2,'#FDE68A')}
@@ -904,13 +909,13 @@ H.sing=async(st,my)=>{const exk=st.ex;const seq=expand(exk);scene({k:'ex',ex:exk
   keyClearAll();roundLabel(-1);confetti();cheerSfx();if(st.done)await sayD(st.done,my);await sleep(300)};
 const noteIcon=(b,c)=>{const hol=b>=2;let g=`<ellipse cx="18" cy="44" rx="${b>=4?11:9}" ry="${b>=4?7:6.5}" transform="rotate(-20 18 44)" fill="${hol?'#fff':c}" stroke="${c}" stroke-width="${hol?3.4:1}"/>`;if(b<4)g+=`<line x1="26.4" x2="26.4" y1="42" y2="6" stroke="${c}" stroke-width="2.6"/>`;if(b<1)g+=`<path d="M26.4 6 q13 9 7 26" fill="none" stroke="${c}" stroke-width="3.4"/>`;if(b===3||b===1.5)g+=`<circle cx="34" cy="44" r="3" fill="${c}"/>`;return `<svg viewBox="0 0 44 56" width="40" height="52">${g}</svg>`};
 H.values=async(st,my)=>{const d=scene({k:'emoji',e:'',cap:''});const R=st.rows;const COL=['#F97316','#16A34A','#2563EB','#DB2777','#7C3AED'];const beats=st.beats||4,cells=beats*2;
-  d.innerHTML=`<div style="font-size:28px;font-weight:800;color:#B45309">🍰 ${st.cap||'音符蛋糕'}</div><div id="vlR" style="width:92%;display:flex;flex-direction:column;gap:10px;margin-top:6px"></div><div style="width:92%;display:flex;margin-top:2px"><div style="width:230px"></div><div style="flex:1;display:grid;grid-template-columns:repeat(${beats},1fr);font-size:24px;font-weight:800;color:#B45309;text-align:left">${Array.from({length:beats},(_,i)=>`<div id="vlB${i}" style="padding-left:6px">${i+1}</div>`).join('')}</div></div>`;
+  d.innerHTML=`<div style="font-size:28px;font-weight:800;color:#B45309">🍰 ${st.cap||'音符蛋糕'}</div><div id="vlR" style="width:92%;display:flex;flex-direction:column;gap:10px;margin-top:6px"></div><div style="width:92%;display:flex;margin-top:2px"><div style="width:230px"></div><div style="flex:1;display:grid;grid-template-columns:repeat(${st.sixes?beats*2:beats},1fr);font-size:24px;font-weight:800;color:#B45309;text-align:left">${Array.from({length:st.sixes?beats*2:beats},(_,i)=>`<div id="vlB${i}" style="padding-left:6px">${i+1}</div>`).join('')}</div></div>`;
   const rows=R.map((r,ri)=>{const el=document.createElement('div');el.style.cssText='display:flex;align-items:center;opacity:.35;transition:opacity .3s';const n=Math.round(beats/r.b);
     el.innerHTML=`<div style="width:230px;display:flex;align-items:center;gap:8px;font-size:29px;font-weight:800;color:${COL[ri%5]}">${noteIcon(r.b,COL[ri%5])}<div>${r.name}<div style="font-size:18px;color:#8A7560">${r.sub||''}</div></div></div><div style="flex:1;display:grid;grid-template-columns:repeat(${cells},1fr);gap:4px;height:54px">${Array.from({length:n},(_,i)=>`<div class="vlc" style="grid-column:span ${Math.round(r.b*2)};border:3px solid ${COL[ri%5]};border-radius:12px;background:#fff;transition:background .12s"></div>`).join('')}</div>`;
     d.querySelector('#vlR').appendChild(el);return el});
   setAction('🍰','Listen','仔細聽');await sayD(st,my);const spb=60/(st.bpm||76);
   for(let ri=0;ri<R.length;ri++){ck(my);const r=R[ri],el=rows[ri];rows.forEach((x,j)=>x.style.opacity=j===ri?1:(j<ri?0.6:0.35));if(r.say)await sayD(r.say,my);setAction(`<div style="transform:scale(1.5)">${noteIcon(r.b,COL[ri%5])}</div>`,r.name,r.name);
-    const cs=[...el.querySelectorAll('.vlc')];for(let rp=0;rp<(st.reps||2);rp++){const t0=performance.now();for(let i=0;i<cs.length;i++){cs.forEach((c,j)=>c.style.background=j===i?COL[ri%5]:(j<i?'#FDE68A':'#fff'));const bt=Math.floor(i*r.b);for(let q=0;q<beats;q++){const e=d.querySelector('#vlB'+q);if(e)e.style.color=q===bt?'#DC2626':'#B45309'}
+    const cs=[...el.querySelectorAll('.vlc')];for(let rp=0;rp<(st.reps||2);rp++){const t0=performance.now();for(let i=0;i<cs.length;i++){cs.forEach((c,j)=>c.style.background=j===i?COL[ri%5]:(j<i?'#FDE68A':'#fff'));const bt=Math.floor(i*r.b*(st.sixes?2:1));for(let q=0;q<beats*(st.sixes?2:1);q++){const e=d.querySelector('#vlB'+q);if(e)e.style.color=q===bt?'#DC2626':'#B45309'}
         pianoNote(st.note||72,r.b*spb*0.92,0,0.75);keyClearAll();const tt=t0+(i+1)*r.b*spb*1000;await sleep(Math.max(0,tt-performance.now()));ck(my)}
       cs.forEach(c=>c.style.background='#FDE68A')}await sleep(350)}
   rows.forEach(x=>x.style.opacity=1);confetti();cheerSfx();if(st.done)await sayD(st.done,my);await sleep(300)};
@@ -1035,7 +1040,7 @@ if(window.__VIDEO){
       let ci=tl.length-1;for(let i=0;i<tl.length;i++){if(bt<tl[i].t+tl[i].b){ci=i;break}}const s=tl[ci];roundLabel(s.round);
       const stt={};tl.forEach((n,i)=>{if(i<ci&&n.round===s.round)stt[n.k]={col:'#16A34A'}});stt[s.k]={hl:true};
       const key=JSON.stringify(stt);if(key!==lastKey){drawEx(null,exk,stt);lastKey=key;keyClearAll();setBoth(s,'#22C55E')}
-      const p0=noteXY(idxToItem(exk,s));const nx=tl[ci+1]?noteXY(idxToItem(exk,tl[ci+1])):p0;
+      const p0=noteXY(idxToItem(exk,s));const nx=(tl[ci+1]&&noteXY(idxToItem(exk,tl[ci+1])))||p0;
       if(p0){const frac=Math.min(1,Math.max(0,(bt-s.t)/s.b));const bf=((bt-s.t)%1+1)%1;const x=s.b>1?p0.x:p0.x+(nx.x-p0.x)*frac;const y=p0.y-16-Math.sin(Math.PI*bf)*34;ball.style.left=(x-15)+'px';ball.style.top=(y-15)+'px'}
       await sleep(30)}}finally{ball.remove()}
     keyClearAll();roundLabel(-1);drawEx(null,exk,{});confetti();cheerSfx();
