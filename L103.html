@@ -1086,7 +1086,7 @@ if(window.__VIDEO){
       if(st.teacher&&st.teacher.includes(s.mi)){const spb=60/(st.bpm||66);drawEx(null,exk,Object.assign(stateFor(exk,seq,i),{[s.k]:{hl:true,col:'#7C3AED'}}));
         setAction('👩‍🏫','Sunny plays','老師彈');setBoth(s,'#C4B5FD');playBoth(s,s.b*spb*0.95,0,0.7);await sleep(s.b*spb*1000);ck(my);keyClearAll();continue}
       const isHidden=!revealed&&hidden.has(s.k);if(!isHidden)setBoth(s,'#FDE68A');
-      await cd(isHidden?(st.memory?2.4:4):(st.teacher?1.6:(s.b<1?1.0:2)),isHidden?(st.memory?'From memory!':'Find the hiding note!'):'Play!',isHidden?(st.memory?'用記憶彈！':'找出躲起來的音！'):'彈！',my,isHidden?(st.memory?'🧠':'❓'):String(s.f));
+      await cd(isHidden?(st.memory?2.4:4):(st.teacher?1.6:(s.b<1?1.0:2)),isHidden?(st.memory?'From memory!':'Find the hiding note!'):'Play!',isHidden?(st.memory?'用記憶彈！':'找出躲起來的音！'):'彈！',my,isHidden?(st.memory?'🧠':'❓'):(s.f==null?'🎹':String(s.f)));
       setBoth(s,'#22C55E');playBoth(s,s.b*0.7,0,vel);await sleep(s.b<1?420:700);ck(my);
       if(isHidden){if(st.memory||(st.hide&&st.hide.length>1&&hidden.size>1)){hidden.delete(s.k);noiseSfx('pop')}else{revealed=true;drawEx(null,exk,stateFor(exk,seq,i));confetti();await pool('praise',my)}}
     }
