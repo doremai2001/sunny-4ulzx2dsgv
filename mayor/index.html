@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>小小市長 Little Mayor</title>
+<meta name="claude:search" content="Little Mayor, a 3D isometric town-building game for young children learning English by listening and speaking. The child is the mayor of a small town that wants to host the Kids' Games; town council characters ask for a bakery, a pet shop and a toy shop, the builder asks either-or questions such as red roof or blue roof, and the child answers to shape each building. The child also tells the train to go and stop at the station and turns day into night. Like a simple city builder with a story.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1d2738;--acc:#ffbe1a;--acc2:#e09a00;--card:#fffdf7;--blue:#2f7fd8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{font:17px/1.35 "Baloo 2",system-ui,sans-serif;color:var(--ink);background:linear-gradient(#9fd3f4,#e3f3fc 72%);transition:background 1.4s}
+body.night{background:linear-gradient(#0b1636,#24345f 75%)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+.pill{pointer-events:auto;background:#fffe;border-radius:22px;box-shadow:0 4px 0 #0002;padding:6px 14px}
+#bid{display:flex;align-items:center;gap:8px;font-weight:800}
+#bid .medal{font-size:26px}
+#bid .st{font-size:22px;letter-spacing:1px;color:#d9d2c0}
+#bid .st b{color:#f5b400;text-shadow:0 1px 0 #b77d00}
+#task{flex:1;max-width:420px;margin:0 auto;display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+#task .ic{font-size:30px}
+#task button,.rnd{width:46px;height:46px;border-radius:50%;background:#eef4ff;font-size:22px;flex:none}
+.side{display:flex;gap:8px}
+.side .rnd{pointer-events:auto;background:#fff;box-shadow:0 4px 0 #0002;width:52px;height:52px;font-size:25px}
+.rnd:active{transform:translateY(3px)}
+</style>
+<canvas id="c"></canvas>
+<div class="hud" id="hud" hidden>
+  <div class="pill" id="bid"><span class="medal">🏅</span><span class="st" id="stars"></span></div>
+  <div class="pill" id="task" hidden><span class="ic" id="taskIc"></span><span id="taskTx"></span><span style="flex:1"></span><button id="taskSay" aria-label="Listen again">🔊</button></div>
+  <div class="side"><button class="rnd" id="homeBtn" aria-label="Center the map">🎯</button><button class="rnd" id="menuBtn" aria-label="Menu">⚙️</button></div>
+</div>
+
+<style>
+#talk{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(760px,96vw);display:flex;align-items:flex-end;gap:10px;pointer-events:auto}
+#talk .face{width:120px;height:132px;flex:none;filter:drop-shadow(0 5px 0 #0003)}
+#talk .bub{flex:1;background:var(--card);border-radius:24px;padding:14px 20px;font-size:26px;font-weight:700;box-shadow:0 5px 0 #0002;position:relative;margin-bottom:18px}
+#talk .bub::before{content:"";position:absolute;left:-14px;bottom:24px;border:10px solid transparent;border-right:16px solid var(--card)}
+#talk .who{font-size:15px;color:#7a6a4a;font-weight:800;display:block;margin-bottom:2px}
+#talk .tapn{position:absolute;right:16px;bottom:6px;font-size:18px;animation:bob 1s infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+</style>
+<div id="talk" hidden><div class="face" id="tFace"></div><div class="bub"><span class="who" id="tWho"></span><span id="tTx"></span><span class="tapn">▶</span></div></div>
+
+<style>
+#pick{position:fixed;left:0;right:0;bottom:0;padding:10px max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;gap:10px;background:linear-gradient(#0000,#0003 40%)}
+#pick .q{display:flex;align-items:flex-end;gap:10px;width:min(820px,100%)}
+#pick .face{width:96px;height:106px;flex:none;filter:drop-shadow(0 4px 0 #0003)}
+#pick .bub{flex:1;background:var(--card);border-radius:22px;padding:10px 18px;font-size:25px;font-weight:700;box-shadow:0 4px 0 #0002;display:flex;align-items:center;gap:10px;margin-bottom:12px}
+#pick .bub span{flex:1}
+#pick .opts{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.opt{width:150px;height:150px;border-radius:28px;background:var(--card);box-shadow:0 7px 0 #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:28px;font-weight:800;transition:transform .15s}
+.opt:active{transform:translateY(5px);box-shadow:0 2px 0 #0003}
+.opt .pic{font-size:64px;line-height:1}
+.opt .sw{width:70px;height:70px;border-radius:50%;box-shadow:inset 0 -6px 0 #0002,0 0 0 4px #fff,0 0 0 6px #0001}
+.opt.hot{animation:hot .8s infinite}
+@keyframes hot{50%{transform:scale(1.07);box-shadow:0 7px 0 #0003,0 0 0 6px var(--acc)}}
+.mic{width:96px;height:96px;border-radius:50%;background:var(--acc);box-shadow:0 7px 0 var(--acc2);font-size:44px}
+.mic.on{background:#ef5b45;box-shadow:0 7px 0 #a8321f;animation:hot 1s infinite}
+@media (max-height:640px){.opt{width:118px;height:118px;font-size:22px}.opt .pic{font-size:48px}.opt .sw{width:52px;height:52px}#pick .bub{font-size:20px}#talk .bub{font-size:21px}#talk .face{width:90px;height:100px}}
+</style>
+<div id="pick" hidden>
+  <div class="q"><div class="face" id="pFace"></div><div class="bub"><span id="pTx"></span><button class="rnd" id="pSay" aria-label="Listen again">🔊</button></div></div>
+  <div class="opts" id="pOpts"></div>
+</div>
+
+<style>
+#radio{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));background:#33404f;border-radius:26px 26px 22px 22px;padding:30px 12px 12px;box-shadow:0 7px 0 #1b222b;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+#radio::before{content:"";position:absolute;right:26px;top:-34px;width:10px;height:42px;border-radius:5px;background:#33404f}
+#radio::after{content:"";position:absolute;left:18px;right:18px;top:12px;height:8px;border-radius:4px;background:repeating-linear-gradient(90deg,#1b222b 0 6px,#0000 6px 10px)}
+.cmd{min-width:170px;height:66px;border-radius:18px;background:#fff;box-shadow:0 5px 0 #0005;display:flex;align-items:center;gap:10px;padding:0 16px;font-size:26px;font-weight:800}
+.cmd i{font-style:normal;font-size:30px}
+.cmd:active{transform:translateY(4px);box-shadow:0 1px 0 #0005}
+.cmd.hot{animation:hot .8s infinite}
+</style>
+<div id="radio" hidden></div>
+
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 45%,#fff0 30%,#0003)}
+.logo{font-weight:800;font-size:min(16vw,92px);line-height:.95;text-align:center;color:#fff;text-shadow:0 5px 0 #2a6fbf,0 10px 0 #0003;letter-spacing:1px}
+.logo small{display:block;font-size:.36em;color:#ffe7a0;text-shadow:0 3px 0 #b07800}
+.play{background:var(--acc);box-shadow:0 9px 0 var(--acc2);border-radius:30px;padding:14px 56px;font-size:40px;font-weight:800}
+.play:active{transform:translateY(6px);box-shadow:0 3px 0 var(--acc2)}
+.slots{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;padding:0 12px}
+.slot{position:relative;width:200px;min-height:210px;border-radius:28px;background:var(--card);box-shadow:0 8px 0 #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px 10px 14px;font-weight:800}
+.slot:active{transform:translateY(5px);box-shadow:0 3px 0 #0003}
+.slot .ani{font-size:62px;line-height:1;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;position:relative}
+.slot .ani b{position:absolute;right:-4px;bottom:-2px;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--ink);font-size:20px;display:grid;place-items:center;box-shadow:0 2px 0 #0002}
+.slot .st{font-size:24px;color:#d9d2c0;letter-spacing:1px}.slot .st i{font-style:normal;color:#f5b400}
+.slot .shops{font-size:26px;min-height:32px}
+.slot .when{font-size:14px;color:#7a6a4a}
+.slot .new{font-size:30px}
+.slot.empty{background:#fffb;border:4px dashed #fff}
+.del{position:absolute;top:-10px;right:-10px;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 3px 0 #0003;font-size:22px}
+.del.sure{width:auto;padding:0 14px;border-radius:24px;background:#ef5b45;color:#fff;font-size:17px}
+#load{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fffd;border-radius:14px;padding:4px 14px;font-weight:700;font-size:15px}
+#menu{position:fixed;inset:0;background:#0006;display:grid;place-items:center}
+#menu .box{background:var(--card);border-radius:24px;padding:20px 24px;display:flex;flex-direction:column;gap:12px;min-width:280px;box-shadow:0 8px 0 #0003}
+#menu .box button{background:#eef4ff;border-radius:16px;padding:10px 16px;font-size:20px;font-weight:800;text-align:left}
+#menu .note{font-size:13px;color:#667;max-width:320px}
+#toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:110px;pointer-events:none;opacity:0}
+#toast.go{animation:toast 1.6s ease-out}
+@keyframes toast{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.2)}70%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-140%) scale(.6)}}
+</style>
+<div id="title">
+  <div class="logo">Little Mayor<small>小小市長</small></div>
+  <div class="slots" id="slots"></div>
+</div>
+<div id="load">Loading town… <span id="pct">0</span></div>
+<div id="menu" hidden><div class="box">
+  <button id="mResume">▶ Back to game</button>
+  <button id="mSave">💾 Save</button>
+  <button id="mSwitch">👥 Change save</button>
+  <button id="mSound">🔊 Sound: on</button>
+  <button id="mRestart">↺ Start over</button>
+  <div class="note" id="mNote"></div>
+</div></div>
+<div id="toast">⭐</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+{
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let FAST = false; try { FAST = localStorage.getItem('lm.fast') === '1'; } catch (e) {}
+const V = (x, y, z = 0) => new THREE.Vector3(x, z, -y);          // map (x, y, height) -> three
+const MW = 24, MH = 18;
+
+// ================= renderer, camera, controls =================
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true, powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.15;
+renderer.localClippingEnabled = true;
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 300);
+const DIR = new THREE.Vector3(-.612, .55, .612).normalize();
+const ctl = new OrbitControls(cam, canvas);
+ctl.enableDamping = true; ctl.dampingFactor = .12; ctl.screenSpacePanning = false;
+ctl.minZoom = .55; ctl.maxZoom = 3.5; ctl.minPolarAngle = .5; ctl.maxPolarAngle = 1.2;
+ctl.touches = {ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE};
+ctl.mouseButtons = {LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE};
+function resize(){
+  const w = innerWidth, h = innerHeight, a = w / h, s = Math.max(3.6, 6 / a);
+  Object.assign(cam, {left:-s * a, right:s * a, top:s, bottom:-s}); cam.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+addEventListener('resize', resize); resize();
+cam.position.copy(V(8, 5)).addScaledVector(DIR, 50); ctl.target.copy(V(8, 5)); ctl.update();
+
+// ================= lights =================
+const hemi = new THREE.HemisphereLight(0xdcecff, 0x6b5a3e, 1.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff0d8, 3.2); scene.add(sun, sun.target);
+const SUN = new THREE.Vector3(-.8, .85, .35).normalize();
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
+function fitShadow(){
+  const h = Math.min(16, (cam.top - cam.bottom) / cam.zoom * .95 + 1.5), sc = sun.shadow.camera;
+  if (Math.abs(sc.top - h) > .3) { Object.assign(sc, {left:-h, right:h, top:h, bottom:-h, near:1, far:80}); sc.updateProjectionMatrix(); }
+  sun.target.position.copy(ctl.target); sun.position.copy(ctl.target).addScaledVector(SUN, 35);
+}
+
+// ================= loading =================
+async function fetchProgress(url, label){
+  const res = await fetch(url); if (!res.ok) throw new Error(url + ' ' + res.status);
+  const rd = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); got += value.length; $('pct').textContent = label + ' ' + Math.round(got / 1024) + ' KB'; }
+  return new Blob(parts).arrayBuffer();
+}
+async function loadTown(){            // the page may not fetch data: URLs, so the embedded buffer is decoded here
+  const js = JSON.parse(new TextDecoder().decode(await fetchProgress('town.json', 'Town')));
+  const bin = Uint8Array.from(atob(js.buffers[0].uri.split(',')[1]), c => c.charCodeAt(0));
+  delete js.buffers[0].uri; js.buffers[0].byteLength = bin.length;
+  const pad = (a, f) => { const n = (4 - a.length % 4) % 4; if (!n) return a; const o = new Uint8Array(a.length + n).fill(f); o.set(a); return o; };
+  const jb = pad(new TextEncoder().encode(JSON.stringify(js)), 0x20), bb = pad(bin, 0);
+  const out = new Uint8Array(28 + jb.length + bb.length), dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, out.length, true);
+  dv.setUint32(12, jb.length, true); dv.setUint32(16, 0x4E4F534A, true); out.set(jb, 20);
+  const o2 = 20 + jb.length; dv.setUint32(o2, bb.length, true); dv.setUint32(o2 + 4, 0x004E4942, true); out.set(bb, o2 + 8);
+  return new Promise((ok, bad) => new GLTFLoader().parse(out.buffer, '', ok, bad));
+}
+
+const T = {}, MAT = {}, glow = [];
+let LINES = {};
+
+// ================= helpers: materials, merging =================
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness:.85, ...o});
+function mergeGroup(root){
+  root.updateMatrixWorld(true);
+  const by = new Map();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld);
+    for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+    if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+    if (!by.has(o.material)) by.set(o.material, []);
+    by.get(o.material).push(g);
+  });
+  const out = new THREE.Group();
+  for (const [m, gs] of by) {
+    const mesh = new THREE.Mesh(mergeGeometries(gs, false), m);
+    mesh.castShadow = m.name !== 'Asphalt'; mesh.receiveShadow = true; out.add(mesh);
+  }
+  return out;
+}
+function rng(seed){ return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+
+// ================= layout =================
+const ROADS_H = [3.16, 9.16];           // horizontal road y0 (width .68), full width
+const ROADS_V = [[6.16, 3.84, 18], [15.16, 3.84, 18]];   // vertical: x0, y from, y to
+const LOTS = {bk:{x:1.8, y:4.85}, pt:{x:4.45, y:4.85}, ty:{x:8.7, y:4.8}};
+const STATION_X = 8, TRAIN_STOP = 9.3;
+const STATIC = [
+  ['station', 8, 1.9], ['tunnel_l', .225, .5], ['tunnel_r', 23.775, .5], ['townhall', 12, 5.3],
+  ['flowerbed', 10.1, 4.45], ['flowerbed', 13.9, 4.45], ['bench', 6.9, 2.78], ['bench', 9.1, 2.78],
+  ['house_c', 1.7, 7.5], ['house_a', 4.3, 7.6], ['apt_a', 8.6, 7.7], ['apt_c', 10.6, 7.8], ['apt_b', 14, 7.7],
+  ['fountain', 19.8, 6.6], ['bench', 18.6, 5.6], ['bench', 21, 7.7], ['flowerbed', 18.3, 7.3], ['flowerbed', 21.3, 5.9],
+  ['house_a', 1.4, 10.7], ['house_b', 3.4, 10.7], ['house_c', 5.2, 10.7], ['house_b', 1.4, 13.5], ['house_c', 3.4, 13.4], ['house_a', 5.2, 13.5],
+  ['house_c', 1.6, 16.1], ['house_a', 3.8, 16.2],
+  ['apt_c', 8, 10.75], ['apt_a', 10, 10.75], ['apt_b', 12, 10.75], ['apt_c', 14, 10.75],
+  ['house_a', 8, 13.6], ['house_b', 10, 13.7], ['house_c', 12, 13.6], ['house_a', 14, 13.7],
+  ['crane', 22, 15.8],
+];
+const LAMPS = [];
+for (const x of [3.1, 5.7, 7.6, 10.4, 13.6, 17, 20.2, 23.2]) LAMPS.push([x, 3.93]);
+for (const x of [1.5, 4.5, 11.2, 14.2, 17.6, 21]) LAMPS.push([x, 3.07]);
+LAMPS.push([6.3, 2.55], [9.7, 2.55]);
+for (const x of [2.5, 5.7, 7.6, 11, 14.4, 17, 23]) LAMPS.push([x, 9.07], [x, 9.93]);
+for (const [x, y] of LAMPS) STATIC.push(['lamp', x, y]);
+// footprints that trees must avoid
+const BLOCK = [[0, 0, MW, 1.05], [0, 2.95, MW, 4.15], [0, 8.95, MW, 10.15], [5.95, 3.8, 7.05, MH], [14.95, 3.8, 16.05, MH], [5.9, .9, 10.1, 2.95],
+  [16.4, 10.4, 23.6, 17.6], [10.6, 4.1, 13.4, 6.4], [16, 6.4, 24, 6.8], [19.6, 4, 20, 9], [21.1, 4.6, 23.5, 6.2], [19.1, 6.0, 20.5, 7.2]];
+for (const L of Object.values(LOTS)) BLOCK.push([L.x - 1.3, L.y - .75, L.x + 1.3, L.y + .9]);
+for (const [n, x, y] of STATIC) { const r = n.startsWith('apt') || n.startsWith('house') ? .62 : n === 'station' || n === 'townhall' ? 0 : n === 'crane' ? .4 : .25; if (r) BLOCK.push([x - r, y - r, x + r, y + r]); }
+const free = (x, y, m) => !BLOCK.some(b => x > b[0] - m && x < b[2] + m && y > b[1] - m && y < b[3] + m);
+
+// ================= ground (built here) =================
+function buildGround(){
+  const g = new THREE.Group();
+  const add = (mat, w, d, h, x, y, z, cast = false) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.copy(V(x, y, z)); m.receiveShadow = true; m.castShadow = cast; g.add(m); return m; };
+  // grass with a soft noise texture
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256; const cx = cv.getContext('2d'), r = rng(3);
+  cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) { const v = 205 + r() * 50 | 0; cx.fillStyle = `rgba(${v - 20},${v},${v - 40},.35)`; cx.beginPath(); cx.arc(r() * 256, r() * 256, 3 + r() * 16, 0, 7); cx.fill(); }
+  const tex = new THREE.CanvasTexture(cv); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(6, 4.5); tex.colorSpace = THREE.SRGBColorSpace;
+  const grass = MAT.Grass.clone(); grass.map = tex;
+  add(grass, MW, MH, .12, MW / 2, MH / 2, -.06);
+  add(MAT.Soil, MW - .02, MH - .02, .5, MW / 2, MH / 2, -.36);
+  const asph = MAT.Asphalt, walk = MAT.Sidewalk, paint = MAT.Paint;
+  // horizontal roads + sidewalks
+  for (const y0 of ROADS_H) {
+    add(asph, MW, .68, .012, MW / 2, y0 + .34, .006);
+    for (const [ys, cutters] of [[y0 - .08, y0 > 5], [y0 + .76, true]]) {
+      let xs = [[0, MW]];
+      if (cutters) for (const [vx] of ROADS_V) xs = xs.flatMap(([a, b]) => vx < b && vx + .68 > a ? [[a, vx], [vx + .68, b]] : [[a, b]]);
+      for (const [a, b] of xs) if (b - a > .05) add(walk, b - a, .16, .03, (a + b) / 2, ys, .015);
+    }
+  }
+  // vertical roads + sidewalks
+  for (const [x0, ya, yb] of ROADS_V) {
+    add(asph, .68, yb - ya, .012, x0 + .34, (ya + yb) / 2, .006);
+    for (const [s, e] of [[4, 9], [10, MH]]) for (const xs of [x0 - .08, x0 + .76]) add(walk, .16, e - s, .03, xs, (s + e) / 2, .015);
+  }
+  // dashes (instanced)
+  const dashes = [];
+  for (const y0 of ROADS_H) for (let x = .25; x < MW; x += .5) if (!ROADS_V.some(([vx]) => x > vx - .1 && x < vx + .8)) dashes.push([x, y0 + .34, 0]);
+  for (const [x0, ya, yb] of ROADS_V) for (let y = ya + .4; y < yb; y += .5) if (!ROADS_H.some(h => y > h - .1 && y < h + .8)) dashes.push([x0 + .34, y, 1]);
+  const dm = new THREE.InstancedMesh(new THREE.BoxGeometry(.22, .004, .03), paint, dashes.length), M4 = new THREE.Matrix4(), Q = new THREE.Quaternion();
+  dashes.forEach(([x, y, r], i) => { Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), r ? Math.PI / 2 : 0); M4.compose(V(x, y, .014), Q, new THREE.Vector3(1, 1, 1)); dm.setMatrixAt(i, M4); });
+  dm.receiveShadow = true; g.add(dm);
+  for (let i = 0; i < 5; i++) add(paint, .08, .5, .004, STATION_X - .28 + i * .14, 3.5, .014);   // zebra
+  // station plaza, park paths
+  add(walk, 3.6, .55, .02, STATION_X, 2.72, .01);
+  add(walk, 8, .3, .02, 20, 6.6, .01); add(walk, .3, 5, .02, 19.8, 6.5, .01);
+  // pond
+  const pond = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, .03, 48), std(0x5aa9e0, {roughness:.15, metalness:.1}));
+  pond.scale.set(1.15, 1, .75); pond.position.copy(V(22.3, 5.4, .01)); pond.receiveShadow = true; g.add(pond);
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.06, .02, 48), MAT.Stone); rim.scale.set(1.15, 1, .75); rim.position.copy(V(22.3, 5.4, .005)); g.add(rim);
+  // rail: ballast, sleepers, rails
+  add(MAT.Ballast, MW, .7, .04, MW / 2, .5, .02);
+  const n = Math.floor(MW / .16), sm = new THREE.InstancedMesh(new THREE.BoxGeometry(.06, .02, .5), MAT.DarkWood, n);
+  for (let i = 0; i < n; i++) { M4.makeTranslation(V(.08 + i * .16, .5, .05)); sm.setMatrixAt(i, M4); }
+  sm.receiveShadow = true; g.add(sm);
+  for (const y of [.38, .62]) add(MAT.Metal, MW, .025, .03, MW / 2, y, .07);
+  // building lots
+  for (const L of Object.values(LOTS)) add(MAT.Dirt, 1.3, 1.1, .02, L.x, L.y, .01);
+  // stadium site: dirt, fence, sign
+  add(MAT.Dirt, 7, 7, .02, 20, 14, .01);
+  const posts = [];
+  for (let t = 0; t <= 7.001; t += .35) posts.push([16.5 + t, 10.5], [16.5 + t, 17.5], [16.5, 10.5 + t], [23.5, 10.5 + t]);
+  const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(.04, .3, .04), MAT.Wood, posts.length);
+  posts.forEach(([x, y], i) => { M4.makeTranslation(V(x, y, .15)); pm.setMatrixAt(i, M4); }); pm.castShadow = true; g.add(pm);
+  for (const [w, d, x, y] of [[7, .02, 20, 10.5], [7, .02, 20, 17.5], [.02, 7, 16.5, 14], [.02, 7, 23.5, 14]]) { add(MAT.Wood, w, d, .03, x, y, .24, true); add(MAT.Wood, w, d, .03, x, y, .12, true); }
+  return g;
+}
+
+function billboard(){
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const x = cv.getContext('2d');
+  x.fillStyle = '#1f5fb8'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#ffbe1a'; x.fillRect(0, 196, 512, 60);
+  x.font = '800 66px "Baloo 2", sans-serif'; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText("KIDS' GAMES", 256, 92);
+  x.font = '700 44px "Baloo 2", sans-serif'; x.fillText('Stadium', 256, 160); x.fillStyle = '#1d2738'; x.font = '800 38px "Baloo 2", sans-serif'; x.fillText('COMING SOON', 256, 240);
+  for (let i = 0; i < 5; i++) { x.fillStyle = '#ffbe1a'; star(x, 60 + i * 98, 30, 12); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const gr = new THREE.Group();
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.1), new THREE.MeshStandardMaterial({map:tex, roughness:.6}));
+  board.position.set(0, 1.05, .03); gr.add(board);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.2, .05), MAT.White); back.position.set(0, 1.05, 0); back.castShadow = true; gr.add(back);
+  for (const sx of [-.8, .8]) { const p = new THREE.Mesh(new THREE.BoxGeometry(.06, .5, .06), MAT.Dark); p.position.set(sx, .25, 0); p.castShadow = true; gr.add(p); }
+  gr.position.copy(V(19, 11.2)); return gr;
+}
+function star(x, cx, cy, r){ x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.fill(); }
+
+// ================= world build =================
+const put = (name, x, y, rz = 0, parent = scene) => { const o = T[name].clone(true); o.position.copy(V(x, y)); o.rotation.y = rz; parent.add(o); return o; };
+let train = [], cars = [], lampGlow, peopleMat;
+function buildWorld(){
+  scene.add(buildGround());
+  const st = new THREE.Group();
+  for (const [n, x, y] of STATIC) put(n, x, y, 0, st);
+  // trees scattered with a fixed seed
+  const r = rng(11), kinds = ['tree', 'tree2', 'pine', 'tree', 'tree2'];
+  const areas = [[.3, 1.1, 5.8, 2.9, 7], [10.3, 1.1, 23.6, 2.9, 15], [.3, 4.2, 5.9, 8.9, 6], [7.1, 4.2, 14.9, 8.9, 6], [16.1, 4.2, 23.8, 8.9, 18],
+                 [.3, 10.2, 5.9, 17.8, 12], [7.1, 10.2, 14.9, 17.8, 12], [16.1, 10.2, 23.8, 10.45, 3], [16.1, 17.55, 23.8, 17.85, 4]];
+  for (const [x0, y0, x1, y1, n] of areas) for (let i = 0, k = 0; i < n && k < 300; k++) {
+    const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0);
+    if (!free(x, y, .22)) continue; BLOCK.push([x - .25, y - .25, x + .25, y + .25]);
+    put(kinds[(r() * 5) | 0], x, y, r() * 6, st); i++;
+  }
+  for (let i = 0, k = 0; i < 26 && k < 400; k++) { const x = r() * MW, y = 1.1 + r() * 16.6; if (!free(x, y, .12)) continue; BLOCK.push([x - .15, y - .15, x + .15, y + .15]); put('shrub', x, y, r() * 6, st); i++; }
+  scene.add(mergeGroup(st));
+  scene.add(billboard());
+  // lamp glow pools (cheap: additive discs, no real lights)
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 2, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,215,150,1)'); gr.addColorStop(1, 'rgba(255,190,110,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  const gm = new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, opacity:0});
+  lampGlow = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2), gm, LAMPS.length);
+  LAMPS.forEach(([lx, ly], i) => lampGlow.setMatrixAt(i, new THREE.Matrix4().makeTranslation(V(lx, ly, .04))));
+  scene.add(lampGlow);
+  // train (clipped inside the tunnels)
+  const clip = [new THREE.Plane(new THREE.Vector3(1, 0, 0), -.3), new THREE.Plane(new THREE.Vector3(-1, 0, 0), MW - .3)];
+  train = [put('train_lead', -3, .5), put('train_car', -3, .5)];
+  for (const t of train) t.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = o.material.clone(); o.material.clippingPlanes = clip; if (o.material.name === 'Glass' || o.material.name === 'LampGlass') glow.push(o.material); } });
+  // cars in four lanes
+  const COLS = [0xe0483e, 0x4a7fd4, 0xf4cc4a, 0x6cbf5a, 0xf39a3a, 0xf4f1ea];
+  [[3.32, 1, 1.3, 0], [3.32, 1, 1.3, 12], [3.68, -1, 1.1, 5], [3.68, -1, 1.1, 18], [9.32, 1, 1.2, 3], [9.68, -1, 1.0, 15]].forEach(([y, d, v, x0], i) => {
+    const o = put(i % 2 ? 'car_blue' : 'car_red', x0, y, d > 0 ? 0 : Math.PI);
+    o.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.material.name === 'Red' || m.material.name === 'Navy') { m.material = m.material.clone(); m.material.color.set(COLS[i % COLS.length]); } } });
+    cars.push({o, y, d, v, x:x0});
+  });
+  peopleMat = COLS.map(c => std(c, {roughness:.6}));
+  scene.traverse(o => { if (o.isMesh && o.material && (o.material.name === 'Glass' || o.material.name === 'LampGlass') && !glow.includes(o.material)) glow.push(o.material); });
+}
+
+// ================= shops that the child designs =================
+const COLOR = {red:0xe0483e, blue:0x4a7fd4, yellow:0xf4cc4a, white:0xf4f1ea, green:0x6cbf5a, pink:0xf2a2bc, orange:0xf39a3a, purple:0x9b6bd6};
+const SHOPS = {
+  bk:{kind:'bakery', ic:'🍞', label:'Build a bakery', intro:['bk1', 'bk2'], done:'done_bk', roles:{roof:['Terracotta'], walls:['Cream'], stripes:['Red']},
+      q:[{line:'q_bk_sign', role:'sign', opts:[['bread', '🍞'], ['cake', '🎂']]}, {line:'q_bk_roof', role:'roof', opts:[['red'], ['blue']]},
+         {line:'q_bk_wall', role:'walls', opts:[['yellow'], ['white']]}, {line:'q_bk_tree', role:'trees', opts:[['one', 1], ['two', 2], ['three', 3]]}]},
+  pt:{kind:'petshop', ic:'🐾', label:'Build a pet shop', intro:['pt1', 'pt2'], done:'done_pt', roles:{walls:['Mint'], stripes:['Teal']},
+      q:[{line:'q_pt_sign', role:'sign', opts:[['dog', '🐶'], ['cat', '🐱']]}, {line:'q_pt_wall', role:'walls', opts:[['green'], ['pink']]},
+         {line:'q_pt_strp', role:'stripes', opts:[['orange'], ['purple']]}, {line:'q_pt_tree', role:'trees', opts:[['two', 2], ['three', 3]]}]},
+  ty:{kind:'toyshop', ic:'🧸', label:'Build a toy shop', intro:['ty1', 'ty2'], done:'done_ty', roles:{roof:['Red'], walls:['Yellow'], stripes:['SkyBlue']},
+      q:[{line:'q_ty_sign', role:'sign', opts:[['ball', '⚽'], ['kite', '🪁']]}, {line:'q_ty_roof', role:'roof', opts:[['green'], ['red']]},
+         {line:'q_ty_wall', role:'walls', opts:[['blue'], ['yellow']]}, {line:'q_ty_tree', role:'trees', opts:[['one', 1], ['two', 2]]}]},
+};
+const TREE_SPOTS = [[-.9, -.05], [.9, -.05], [-.85, .65]];
+const GHOST = new THREE.MeshStandardMaterial({color:0x9fd4ff, emissive:0x2a6fb0, emissiveIntensity:.35, transparent:true, opacity:.42, depthWrite:false});
+const shopObj = {};
+function emojiSign(emoji){
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill();
+  x.font = '86px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(emoji, 64, 70);
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const g = new THREE.Group();
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(.23, .23, .03, 40).rotateX(Math.PI / 2), MAT.DarkWood); rim.castShadow = true; g.add(rim);
+  const face = new THREE.Mesh(new THREE.CircleGeometry(.205, 40), new THREE.MeshStandardMaterial({map:tex, roughness:.5})); face.position.z = .017; g.add(face);
+  return g;
+}
+function makeShop(id){
+  const S = SHOPS[id], L = LOTS[id], o = put(S.kind, L.x, L.y);
+  const parts = {}, roleOf = {};
+  for (const [role, names] of Object.entries(S.roles)) for (const n of names) roleOf[n] = role;
+  let anchor = null;
+  o.traverse(m => {
+    if (m.name && m.name.startsWith('signpos')) anchor = m;
+    if (!m.isMesh) return;
+    m.userData.orig = m.material; m.castShadow = true; m.receiveShadow = true;
+    const role = roleOf[m.material.name]; if (role) (parts[role] ||= []).push(m);
+  });
+  const so = {id, o, parts, anchor, sign:null, trees:[], ghost:false, grow:null};
+  shopObj[id] = so; tappables.push({obj:o, kind:'shop', id});
+  return so;
+}
+function setGhost(so, on){
+  so.ghost = on;
+  so.o.traverse(m => { if (m.isMesh && m.userData.orig && !m.userData.chosen) { m.material = on ? GHOST : m.userData.orig; m.castShadow = !on; } });
+}
+function applyChoice(so, role, val, anim = true){
+  const S = SHOPS[so.id];
+  if (role === 'sign') {
+    if (so.sign) so.sign.removeFromParent();
+    const emoji = S.q.find(q => q.role === 'sign').opts.find(o => o[0] === val)[1];
+    so.sign = emojiSign(emoji); so.anchor.add(so.sign); if (anim) pop(so.sign);
+  } else if (role === 'trees') {
+    for (const t of so.trees) t.removeFromParent(); so.trees = [];
+    const L = LOTS[so.id];
+    for (let i = 0; i < val; i++) { const t = put(i % 2 ? 'tree2' : 'tree', L.x + TREE_SPOTS[i][0], L.y + TREE_SPOTS[i][1], i * 1.7); t.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); so.trees.push(t); if (anim) pop(t, i * .18); }
+  } else {
+    for (const m of so.parts[role] || []) { const mt = m.userData.orig.clone(); mt.color.set(COLOR[val]); m.material = mt; m.userData.chosen = true; m.castShadow = true; if (anim) flash(m); }
+  }
+}
+const pops = [];
+function pop(obj, delay = 0){ obj.scale.setScalar(.001); pops.push({obj, t:-delay}); }
+function flash(m){ const e = m.material; e.emissive = new THREE.Color(0xffffff); e.emissiveIntensity = .8; pops.push({mat:e, t:0}); }
+const easeBack = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+
+// ================= save =================
+// three save slots; the old single save (littlemayor.v1) moves into slot 1
+const NSLOT = 3, OLDKEY = 'littlemayor.v1', slotKey = i => 'littlemayor.s' + i;
+const SLOTLOOK = [['🦁', '#ffd36b'], ['🐼', '#bfe3c2'], ['🐸', '#a9d4f5']];
+const S = {step:0, stars:0, shops:{}, night:false};
+let cur = null;
+const store = {get(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v){ try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del(k){ try { localStorage.removeItem(k); } catch (e) {} }};
+function readSlot(i){ try { const v = JSON.parse(store.get(slotKey(i))); return v && typeof v.step === 'number' ? v : null; } catch (e) { return null; } }
+{ const old = store.get(OLDKEY); if (old && !store.get(slotKey(1))) { store.set(slotKey(1), old); store.del(OLDKEY); } }
+function load(i){ cur = i; for (const k of Object.keys(S)) delete S[k]; Object.assign(S, {step:0, stars:0, shops:{}, night:false}, readSlot(i) || {}); }
+const save = () => { if (!cur) return false; S.t = Date.now(); return store.set(slotKey(cur), JSON.stringify(S)); };
+
+// ================= audio =================
+let AC = null, master = null, sound = true;
+const BUF = {};
+function initAudio(){
+  if (AC) { AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.connect(AC.destination); } catch (e) { AC = null; }
+  if (AC) AC.resume();
+}
+function loadClip(id){
+  if (BUF[id]) return BUF[id];
+  return BUF[id] = fetch('vo/' + id + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, bad) => AC.decodeAudioData(a, ok, bad))).catch(() => null);
+}
+let curSrc = null;
+async function play(id){
+  if (FAST || !AC || !sound) { await sleep(FAST ? 120 : 900); return; }
+  const b = await loadClip(id); if (!b) { await sleep(900); return; }
+  if (curSrc) try { curSrc.stop(); } catch (e) {}
+  return new Promise(res => {
+    const s = AC.createBufferSource(); s.buffer = b; s.connect(master); curSrc = s;
+    let done = false; const fin = () => { if (!done) { done = true; res(); } };
+    s.onended = fin; setTimeout(fin, b.duration * 1000 + 400); s.start();
+  });
+}
+function tone(f, t0, dur, type = 'sine', vol = .15, f2){
+  if (!AC || !sound) return; const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+const sfx = {
+  pick(){ tone(660, 0, .12, 'triangle', .18); tone(990, .07, .16, 'triangle', .15); },
+  build(){ for (let i = 0; i < 4; i++) tone(120, i * .18, .16, 'square', .1, 60); [523, 659, 784, 1047].forEach((f, i) => tone(f, .8 + i * .09, .35, 'triangle', .14)); },
+  star(){ [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * .08, .5, 'sine', .16)); },
+  horn(){ tone(392, 0, .5, 'sawtooth', .06); tone(494, 0, .5, 'sawtooth', .05); },
+  tap(){ tone(520, 0, .08, 'sine', .12); },
+};
+
+// ================= characters (original drawings) =================
+const FACE = {
+  max:`<svg viewBox="0 0 100 110"><ellipse cx="50" cy="104" rx="40" ry="9" fill="#0002"/><path d="M14 110c2-24 16-34 36-34s34 10 36 34z" fill="#f08a24"/><path d="M36 78h28l-4 32H40z" fill="#ffd34d"/><rect x="30" y="86" width="40" height="5" fill="#d6e3ff"/><circle cx="50" cy="52" r="26" fill="#f5c59a"/><circle cx="25" cy="54" r="6" fill="#efb486"/><circle cx="75" cy="54" r="6" fill="#efb486"/><path d="M22 40c0-18 12-28 28-28s28 10 28 28z" fill="#ffc21a"/><rect x="16" y="37" width="68" height="8" rx="4" fill="#e0a000"/><rect x="44" y="14" width="12" height="24" rx="5" fill="#ffd34d"/><circle cx="41" cy="54" r="3.6" fill="#2a2a33"/><circle cx="59" cy="54" r="3.6" fill="#2a2a33"/><path d="M36 64c5 2 9 3 14 3s9-1 14-3c-1 6-7 10-14 10s-13-4-14-10z" fill="#7a4a2e"/><path d="M43 68q7 5 14 0" stroke="#fff" stroke-width="2" fill="none"/><circle cx="37" cy="61" r="4" fill="#f59b8b" opacity=".5"/><circle cx="63" cy="61" r="4" fill="#f59b8b" opacity=".5"/></svg>`,
+  coach:`<svg viewBox="0 0 100 110"><ellipse cx="50" cy="104" rx="40" ry="9" fill="#0002"/><path d="M14 110c2-24 16-34 36-34s34 10 36 34z" fill="#2f9e5f"/><path d="M40 78l10 14 10-14" fill="none" stroke="#fff" stroke-width="5"/><path d="M50 92v18" stroke="#fff" stroke-width="3"/><circle cx="62" cy="98" r="4" fill="#c9ccd2"/><path d="M50 82l12 16" stroke="#ff5a4a" stroke-width="2"/><circle cx="50" cy="52" r="26" fill="#d9a074"/><circle cx="25" cy="54" r="6" fill="#c98f63"/><circle cx="75" cy="54" r="6" fill="#c98f63"/><path d="M24 44c0-16 12-26 26-26s26 10 26 26z" fill="#e8463a"/><path d="M48 40h40c2 0 2 6 0 6H48z" fill="#c4362c"/><circle cx="41" cy="54" r="3.6" fill="#2a2a33"/><circle cx="59" cy="54" r="3.6" fill="#2a2a33"/><path d="M36 47l9-2M55 45l9 2" stroke="#3b2a22" stroke-width="3" stroke-linecap="round"/><path d="M40 64q10 9 20 0" stroke="#7a3a2a" stroke-width="3.5" fill="#fff" stroke-linecap="round"/></svg>`,
+  rose:`<svg viewBox="0 0 100 110"><ellipse cx="50" cy="104" rx="40" ry="9" fill="#0002"/><path d="M14 110c2-24 16-34 36-34s34 10 36 34z" fill="#e98aa8"/><circle cx="44" cy="86" r="3" fill="#fff"/><circle cx="50" cy="88" r="3" fill="#fff"/><circle cx="56" cy="86" r="3" fill="#fff"/><circle cx="50" cy="16" r="13" fill="#cfd3dc"/><path d="M23 54c-2-22 10-34 27-34s29 12 27 34c-6-10-15-16-27-16s-21 6-27 16z" fill="#cfd3dc"/><circle cx="50" cy="54" r="25" fill="#f6d0b0"/><path d="M25 50c2-14 12-20 25-20s23 6 25 20c-6-8-14-11-25-11s-19 3-25 11z" fill="#dde0e7"/><circle cx="40" cy="55" r="7" fill="none" stroke="#7d5bd1" stroke-width="2.5"/><circle cx="60" cy="55" r="7" fill="none" stroke="#7d5bd1" stroke-width="2.5"/><path d="M47 55h6" stroke="#7d5bd1" stroke-width="2.5"/><circle cx="40" cy="55" r="2.8" fill="#2a2a33"/><circle cx="60" cy="55" r="2.8" fill="#2a2a33"/><path d="M42 67q8 6 16 0" stroke="#b5485f" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="34" cy="64" r="4" fill="#f59b8b" opacity=".55"/><circle cx="66" cy="64" r="4" fill="#f59b8b" opacity=".55"/></svg>`,
+};
+const WHO = {max:'Max', coach:'Coach Kim', rose:'Mrs. Rose'};
+
+// ================= dialog =================
+let skipTalk = null;
+async function say(id, opt = {}){
+  const [who, text] = LINES[id] || ['max', id];
+  if (who !== 'me' && !opt.silentBubble) {
+    $('talk').hidden = false; $('tFace').innerHTML = FACE[who]; $('tWho').textContent = WHO[who]; $('tTx').textContent = text;
+  }
+  const skip = new Promise(r => skipTalk = r);
+  await Promise.race([play(id).then(() => sleep(opt.hold ?? 350)), skip]);
+  skipTalk = null;
+}
+async function talk(ids){ for (const id of ids) await say(id); $('talk').hidden = true; }
+$('talk').addEventListener('pointerup', () => { if (skipTalk) { if (curSrc) try { curSrc.stop(); } catch (e) {} skipTalk(); } });
+
+// ================= speech (works where the browser lets the page use the microphone) =================
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let micOK = !!SR;
+const toks = s => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean);
+const NUMW = {one:['1', 'won'], two:['2', 'to', 'too'], three:['3', 'tree', 'free'], red:['read'], blue:['blew'], go:['goal'], night:['nite']};
+function lev(a, b){ const d = Array.from({length:a.length + 1}, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; }
+function matchWord(want, heard){
+  const w = toks(want), h = toks(heard.join(' '));
+  return w.every(x => h.some(y => y === x || y === x + 's' || (NUMW[x] || []).includes(y) || (x.length >= 4 && lev(x, y) <= 1)));
+}
+function listen(words){
+  return new Promise(res => {
+    let r; try { r = new SR(); } catch (e) { micOK = false; return res(null); }
+    r.lang = 'en-US'; r.interimResults = false; r.maxAlternatives = 5; let alts = [], done = false;
+    const fin = v => { if (!done) { done = true; res(v); } };
+    r.onresult = e => { alts = [...e.results[0]].map(a => a.transcript); };
+    r.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') { micOK = false; fin('NOMIC'); } };
+    r.onend = () => fin(words.find(w => matchWord(w, alts)) || null);
+    setTimeout(() => { try { r.stop(); } catch (e) {} setTimeout(() => fin(words.find(w => matchWord(w, alts)) || null), 1500); }, 6000);
+    try { r.start(); } catch (e) { fin(null); }
+  });
+}
+
+// ================= choice panel =================
+function choose(q){
+  return new Promise(async resolve => {
+    $('pick').hidden = false; $('pFace').innerHTML = FACE.max; $('pTx').textContent = LINES[q.line][1];
+    const box = $('pOpts'); box.innerHTML = '';
+    let picked = false, misses = 0;
+    const finish = async w => { if (picked) return; picked = true; sfx.pick(); [...box.children].forEach(b => b.disabled = true); resolve(w); };
+    for (const [w, v] of q.opts) {
+      const b = document.createElement('button'); b.className = 'opt'; b.dataset.w = w;
+      const vis = q.role === 'trees' ? `<span class="pic">${'🌳'.repeat(v)}</span>` : q.role === 'sign' ? `<span class="pic">${v}</span>` : `<span class="sw" style="background:#${COLOR[w].toString(16).padStart(6, '0')}"></span>`;
+      b.innerHTML = vis + `<span></span>`; b.lastChild.textContent = w[0].toUpperCase() + w.slice(1);
+      if (q.role === 'trees') b.querySelector('.pic').style.fontSize = v > 2 ? '38px' : v > 1 ? '48px' : '64px';
+      b.onclick = () => finish(w); box.appendChild(b);
+    }
+    const mic = document.createElement('button'); mic.className = 'mic'; mic.textContent = '🎤'; mic.setAttribute('aria-label', 'Say it'); mic.hidden = !micOK;
+    mic.onclick = async () => {
+      if (picked || mic.classList.contains('on')) return;
+      if (curSrc) try { curSrc.stop(); } catch (e) {}
+      mic.classList.add('on'); const got = await listen(q.opts.map(o => o[0])); mic.classList.remove('on');
+      if (got === 'NOMIC') { mic.hidden = true; return; }
+      if (got) return finish(got);
+      misses++;
+      if (misses >= 2) { [...box.children].forEach(b => b.classList.add('hot')); }
+      else await say('again', {silentBubble:true});
+    };
+    box.appendChild(mic);
+    $('pSay').onclick = () => play(q.line);
+    await play(q.line);
+  });
+}
+
+// ================= radio (walkie-talkie commands) =================
+const CMD = {go:['🟢', 'Go!'], stop:['🔴', 'Stop!'], good_night:['🌙', 'Good night!'], good_morning:['☀️', 'Good morning!']};
+let radioWait = null, radioFree = false;
+function radio(list, hot){
+  const r = $('radio'); r.innerHTML = ''; r.hidden = !list.length;
+  for (const k of list) {
+    const b = document.createElement('button'); b.className = 'cmd' + (k === hot ? ' hot' : ''); b.innerHTML = `<i>${CMD[k][0]}</i><span></span>`; b.lastChild.textContent = CMD[k][1];
+    b.onclick = () => command(k); r.appendChild(b);
+  }
+}
+async function command(k){
+  sfx.tap(); play('w_' + k);
+  if (k === 'go') trainGo(); else if (k === 'stop') trainStop();
+  else if (k === 'good_night') setNight(true); else setNight(false);
+  if (radioWait && radioWait.k === k) { const f = radioWait.f; radioWait = null; f(); }
+  if (radioFree) refreshFreeRadio();
+}
+const waitCmd = k => new Promise(f => radioWait = {k, f});
+function refreshFreeRadio(){ radio([TR.mode === 'run' || TR.mode === 'brake' ? 'stop' : 'go', night > .5 || nightT ? 'good_morning' : 'good_night']); }
+
+// ================= train =================
+const TR = {x:-3, v:0, mode:'idle', on:null};
+function trainGo(){ if (TR.mode === 'idle') TR.x = -3; if (TR.mode !== 'run') { TR.mode = 'run'; sfx.horn(); } }
+function trainStop(){ if (TR.mode === 'run') TR.mode = 'brake'; }
+function trainStep(dt){
+  if (TR.mode === 'run') {
+    const near = TR.x > 4.5 && TR.x < 11 ? 1.1 : 2.2;
+    TR.v += Math.sign(near - TR.v) * Math.min(Math.abs(near - TR.v), 1.4 * dt); TR.x += TR.v * dt;
+    if (TR.x > MW + 3) { TR.x = -3; TR.on && TR.on('lap'); }
+  } else if (TR.mode === 'brake') {
+    TR.v = Math.max(0, TR.v - 2.6 * dt); TR.x += TR.v * dt;
+    if (TR.v === 0) { TR.mode = 'stop'; const good = TR.x > 8.4 && TR.x < 10.6; if (good) TR.snap = TRAIN_STOP; TR.on && TR.on(good ? 'station' : 'early'); if (good) visitors(); }
+  }
+  if (TR.snap !== undefined) { TR.x += (TR.snap - TR.x) * Math.min(1, dt * 3); if (Math.abs(TR.snap - TR.x) < .002) delete TR.snap; }
+  train[0].position.copy(V(TR.x, .5)); train[1].position.copy(V(TR.x - 1.38, .5));
+}
+const people = [];
+function visitors(){
+  for (let i = 0; i < 5; i++) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(.045, .09, 4, 8), peopleMat[(Math.random() * peopleMat.length) | 0]); body.position.y = .1; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.04, 12, 8), std(0xf2c7a0)); head.position.y = .22; g.add(head);
+    g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    const x = 6.8 + i * .55; g.position.copy(V(x, 1.0)); scene.add(g);
+    people.push({g, x, y:1.0, tx:STATION_X - .5 + Math.random(), t:-i * .35, life:0});
+  }
+}
+function peopleStep(dt){
+  for (let i = people.length - 1; i >= 0; i--) {
+    const p = people[i]; p.t += dt; if (p.t < 0) continue; p.life += dt;
+    if (p.y < 2.7) p.y += dt * .55; else { p.y += dt * .3; p.x += (p.tx - p.x) * dt; }
+    p.g.position.copy(V(p.x, p.y, Math.abs(Math.sin(p.life * 9)) * .02));
+    if (p.y > 3.6) { p.g.scale.multiplyScalar(.9); if (p.g.scale.x < .05) { p.g.removeFromParent(); people.splice(i, 1); } }
+  }
+}
+
+// ================= night =================
+let night = 0, nightT = 0;
+const dayC = new THREE.Color(0xfff0d8), nightC = new THREE.Color(0x9fb4ff);
+function setNight(on){ nightT = on ? 1 : 0; document.body.classList.toggle('night', on); S.night = on; save(); }
+
+// ================= camera moves, markers, taps =================
+let fly = null;
+function flyTo(x, y, zoom = 1.6, dur = 1.1){ return new Promise(r => { fly = {from:ctl.target.clone(), to:V(x, y), z0:cam.zoom, z1:zoom, t:0, dur:FAST ? .05 : dur, r}; }); }
+const marker = new THREE.Group();
+{ const m = new THREE.MeshBasicMaterial({color:0xffc400, toneMapped:false});
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(.2, .38, 24), m); cone.rotation.x = Math.PI; cone.castShadow = true; marker.add(cone);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.5, .04, 8, 48), m); ring.rotation.x = Math.PI / 2; ring.name = 'ring'; marker.add(ring); }
+marker.visible = false; scene.add(marker);
+let markAt = null;
+function mark(x, y, h = 1.25){ markAt = {x, y, h}; marker.visible = true; }
+function unmark(){ marker.visible = false; markAt = null; }
+const zone = new THREE.Mesh(new THREE.BoxGeometry(2.2, .01, .3), new THREE.MeshBasicMaterial({color:0x37d46b, transparent:true, opacity:.6})); zone.position.copy(V(TRAIN_STOP - .6, 1.08, .15)); zone.visible = false; scene.add(zone);
+
+const tappables = []; let tapWait = null;
+const ray = new THREE.Raycaster(); let down = null;
+canvas.addEventListener('pointerdown', e => { down = {x:e.clientX, y:e.clientY, t:performance.now()}; fly = null; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10 || performance.now() - down.t > 600) return;
+  ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1), cam);
+  for (const h of ray.intersectObjects(tappables.map(t => t.obj), true)) {
+    let o = h.object; const t = tappables.find(t => { let p = o; while (p) { if (p === t.obj) return true; p = p.parent; } return false; });
+    if (t) { onTap(t); break; }
+  }
+});
+function onTap(t){
+  if (tapWait && tapWait.id === t.id) { const f = tapWait.f; tapWait = null; sfx.tap(); f(); return; }
+  if (t.kind === 'shop' && radioFree && !busy) repaint(t.id);
+  if (t.kind === 'site' && radioFree && !busy) { busy = true; talk(['soon']).then(() => busy = false); }
+}
+const waitTap = id => new Promise(f => tapWait = {id, f});
+function lotHit(id){ const L = LOTS[id]; const m = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, 1.2), new THREE.MeshBasicMaterial({visible:false})); m.position.copy(V(L.x, L.y, .8)); scene.add(m); const t = {obj:m, kind:'lot', id}; tappables.push(t); return t; }
+
+// ================= HUD =================
+function hud(){ $('stars').innerHTML = [0, 1, 2, 3, 4].map(i => i < S.stars ? '<b>★</b>' : '★').join(''); }
+function task(ic, tx, lines){ $('task').hidden = !ic; $('taskIc').textContent = ic || ''; $('taskTx').textContent = tx || ''; $('taskSay').onclick = () => talk(lines || []); }
+function toast(tx){ const t = $('toast'); t.textContent = tx; t.classList.remove('go'); void t.offsetWidth; t.classList.add('go'); }
+async function gainStar(){
+  S.stars = Math.min(5, S.stars + 1); save(); sfx.star();
+  toast('⭐');
+  await sleep(500); hud(); await say('star'); $('talk').hidden = true;
+}
+$('homeBtn').onclick = () => flyTo(markAt ? markAt.x : 9, markAt ? markAt.y : 5, markAt ? 1.6 : 1, .9);
+
+// ================= story =================
+let busy = false;
+async function shopTask(id){
+  const D = SHOPS[id], L = LOTS[id];
+  task(D.ic, D.label, D.intro);
+  await flyTo(L.x, L.y + .6, 1.4);
+  await talk(D.intro);
+  const hit = lotHit(id); mark(L.x, L.y);
+  say('tap').then(() => { $('talk').hidden = true; });
+  await waitTap(id); $('talk').hidden = true; unmark(); hit.obj.removeFromParent(); tappables.splice(tappables.indexOf(hit), 1);
+  await design(id, true);
+  S.shops[id] = S.shops[id]; await gainStar();
+}
+async function design(id, first){
+  const D = SHOPS[id], L = LOTS[id];
+  const so = shopObj[id] || makeShop(id);
+  setGhost(so, true); if (first) pop(so.o);
+  await flyTo(L.x, L.y, 2.2, .8);
+  const ch = {};
+  for (const q of D.q) {
+    const w = await choose(q); ch[q.role] = q.role === 'trees' ? q.opts.find(o => o[0] === w)[1] : w;
+    await play('w_' + w); applyChoice(so, q.role, ch[q.role]);
+    $('pick').hidden = true;
+    await say(['re1', 're2', 're3', 're4'][(Math.random() * 4) | 0]); $('talk').hidden = true;
+  }
+  ch.trees = ch.trees || 1;
+  S.shops[id] = ch; save();
+  await say('build');
+  sfx.build(); setGhost(so, false); so.grow = 0; dust(L.x, L.y);
+  await sleep(1300); await say(D.done); $('talk').hidden = true;
+}
+async function repaint(id){
+  busy = true; radio([]); await say('paint'); $('talk').hidden = true;
+  const so = shopObj[id]; so.o.traverse(m => { if (m.isMesh) { m.userData.chosen = false; } });
+  await design(id, false); busy = false; refreshFreeRadio();
+}
+const dusts = [];
+function dust(x, y){
+  for (let k = 0; k < 18; k++) {
+    const d = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), new THREE.MeshStandardMaterial({color:0xe6d7b8, transparent:true, opacity:.9}));
+    const a = k / 18 * Math.PI * 2; d.position.copy(V(x + Math.cos(a) * .4, y + Math.sin(a) * .4, .05)); d.userData.v = V(Math.cos(a), Math.sin(a), .4); scene.add(d); dusts.push({m:d, t:0});
+  }
+}
+async function trainTask(){
+  task('🚂', 'Bring the visitors', ['tr2', 'tr3']);
+  await flyTo(STATION_X + .5, 1.6, 1.2);
+  await talk(['tr1', 'tr2']);
+  TR.mode = 'idle'; TR.x = -3; train[0].position.copy(V(-3, .5));
+  for (;;) {
+    radio(['go'], 'go'); await waitCmd('go');
+    radio(['stop'], 'stop'); zone.visible = true;
+    say('tr3').then(() => $('talk').hidden = true);
+    const res = await new Promise(r => TR.on = ev => { if (ev !== 'lap') r(ev); else r('late'); });
+    TR.on = null;
+    if (res === 'station') { zone.visible = false; radio([]); await sleep(600); await say('tr_ok'); $('talk').hidden = true; break; }
+    if (res === 'early') { radio([]); await say('tr_early'); $('talk').hidden = true; }
+    if (res === 'late') { TR.mode = 'idle'; radio([]); await say('tr_late'); $('talk').hidden = true; }
+  }
+  await gainStar();
+}
+async function nightTask(){
+  task('🌙', 'Good night, town', ['nt2']);
+  await flyTo(9, 5.5, 1.1);
+  await talk(['nt1', 'nt2']);
+  radio(['good_night'], 'good_night'); await waitCmd('good_night'); radio([]);
+  await sleep(1600); await say('nt3'); await say('nt4'); $('talk').hidden = true;
+  radio(['good_morning'], 'good_morning'); await waitCmd('good_morning'); radio([]);
+  await sleep(1300); await say('nt5'); $('talk').hidden = true;
+  await gainStar();
+}
+async function introTask(){
+  task('🏛️', 'Town hall', ['in2']);
+  await flyTo(12, 5, 1.5, 1.6);
+  await talk(['in1', 'in2', 'in3', 'in4', 'in5', 'in6', 'in7']);
+}
+async function endTask(){
+  task('🏟️', 'Next: a stadium', ['end2']);
+  await flyTo(12, 6, 1, 1);
+  await say('end1'); await flyTo(20, 13, 1.3, 1.4); await say('end2'); await say('end3'); $('talk').hidden = true;
+}
+const STEPS = [introTask, () => shopTask('bk'), trainTask, () => shopTask('pt'), nightTask, () => shopTask('ty'), endTask];
+async function runStory(){
+  busy = true;
+  while (S.step < STEPS.length) { await STEPS[S.step](); S.step++; save(); }
+  busy = false; freePlay();
+}
+function freePlay(){
+  task('🏟️', 'Kids\' Games: coming soon!', ['end2']);
+  radioFree = true; refreshFreeRadio();
+  const site = new THREE.Mesh(new THREE.BoxGeometry(7, 2, 7), new THREE.MeshBasicMaterial({visible:false})); site.position.copy(V(20, 14, 1)); scene.add(site); tappables.push({obj:site, kind:'site', id:'site'});
+}
+function restoreSaved(){
+  for (const [id, ch] of Object.entries(S.shops)) {
+    if (!ch || !ch.trees) continue;
+    const so = makeShop(id); for (const [role, v] of Object.entries(ch)) applyChoice(so, role, v, false);
+  }
+  if (S.night) { nightT = night = 1; document.body.classList.add('night'); applyNight(1); }
+  if (S.step >= 3) { TR.x = TRAIN_STOP; TR.mode = 'stop'; }
+  hud();
+}
+
+// ================= main loop =================
+function applyNight(n){
+  hemi.intensity = 1.6 - 1.32 * n; sun.intensity = 3.2 - 2.85 * n; sun.color.copy(dayC).lerp(nightC, n);
+  renderer.toneMappingExposure = 1.15 + .25 * n;
+  for (const m of glow) { if (!m.emissive) continue; m.emissive.set(m.name === 'Glass' ? 0xffc06a : 0xffd890); m.emissiveIntensity = n * (m.name === 'Glass' ? 1.6 : 3); }
+  lampGlow.material.opacity = n * .8;
+}
+let last = performance.now(), tt = 0, ready = false, titleSpin = true;
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; tt += dt;
+  if (ready) {
+    trainStep(dt); peopleStep(dt);
+    for (const c of cars) { c.x += c.d * c.v * dt; if (c.x > MW + .6) c.x = -.6; if (c.x < -.6) c.x = MW + .6; c.o.position.copy(V(c.x, c.y)); const e = Math.min(c.x + .3, MW + .3 - c.x, 1); c.o.scale.setScalar(Math.max(.01, e)); }
+    for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.t += dt;
+      if (p.obj) { if (p.t > 0) { const k = Math.min(1, p.t / .45); p.obj.scale.setScalar(Math.max(.001, easeBack(k))); if (k >= 1) pops.splice(i, 1); } }
+      else { p.mat.emissiveIntensity = Math.max(0, .8 - p.t * 1.6); if (p.t > .5) pops.splice(i, 1); } }
+    for (const so of Object.values(shopObj)) if (so.grow !== null) { so.grow = Math.min(1, so.grow + dt / .9); so.o.scale.set(1, Math.max(.001, easeBack(so.grow)), 1); if (so.grow >= 1) so.grow = null; }
+    for (let k = dusts.length - 1; k >= 0; k--) { const d = dusts[k]; d.t += dt; d.m.position.addScaledVector(d.m.userData.v, dt); d.m.scale.setScalar(1 + d.t * 2.4); d.m.material.opacity = Math.max(0, .9 - d.t * 1.1); if (d.t > .85) { d.m.removeFromParent(); dusts.splice(k, 1); } }
+    if (markAt) { marker.position.copy(V(markAt.x, markAt.y, markAt.h + Math.sin(tt * 4) * .12)); marker.rotation.y += dt * 1.5; marker.getObjectByName('ring').position.y = -markAt.h + .05 - Math.sin(tt * 4) * .12; }
+    if (zone.visible) zone.material.opacity = .35 + .3 * Math.sin(tt * 6);
+    if (night !== nightT) { night += Math.sign(nightT - night) * dt / 1.4; night = Math.min(1, Math.max(0, night)); applyNight(night); }
+  }
+  if (titleSpin) { const a = dt * .05; cam.position.sub(ctl.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), a).add(ctl.target); }
+  if (fly) {
+    fly.t += dt / fly.dur; const k = Math.min(1, fly.t), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    const tgt = fly.from.clone().lerp(fly.to, e), d = tgt.clone().sub(ctl.target);
+    ctl.target.add(d); cam.position.add(d); cam.zoom = fly.z0 + (fly.z1 - fly.z0) * e; cam.updateProjectionMatrix();
+    if (k >= 1) { const r = fly.r; fly = null; r(); }
+  }
+  ctl.update();
+  const tg = ctl.target, cx = Math.min(MW, Math.max(0, tg.x)), cz = Math.min(0, Math.max(-MH, tg.z));
+  if (cx !== tg.x || cz !== tg.z) { const d = new THREE.Vector3(cx - tg.x, 0, cz - tg.z); tg.add(d); cam.position.add(d); }
+  fitShadow();
+  renderer.render(scene, cam);
+});
+
+// ================= boot =================
+function renderSlots(){
+  const box = $('slots'); box.innerHTML = '';
+  for (let i = 1; i <= NSLOT; i++) {
+    const v = readSlot(i), [ani, col] = SLOTLOOK[i - 1];
+    const b = document.createElement('div'); b.className = 'slot' + (v ? '' : ' empty'); b.role = 'button'; b.tabIndex = 0; b.dataset.slot = i;
+    const shops = v ? Object.keys(v.shops || {}).filter(k => v.shops[k] && v.shops[k].trees).map(k => SHOPS[k].ic).join('') : '';
+    const when = v && v.t ? new Date(v.t).toLocaleDateString('en-US', {month:'short', day:'numeric'}) : '';
+    b.innerHTML = `<div class="ani" style="background:${col}">${ani}<b>${i}</b></div>` + (v
+      ? `<div class="st">${[0, 1, 2, 3, 4].map(k => k < v.stars ? '<i>★</i>' : '★').join('')}</div><div class="shops">${shops}</div><div class="when">${when}</div>`
+      : `<div class="new">➕ New</div>`);
+    b.setAttribute('aria-label', v ? `Save ${i}, ${v.stars} stars` : `Save ${i}, new game`);
+    b.onclick = e => { if (!e.target.closest('.del')) start(i); };
+    b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') start(i); };
+    if (v) {
+      const d = document.createElement('button'); d.className = 'del'; d.textContent = '🗑'; d.setAttribute('aria-label', `Delete save ${i}`);
+      let t = 0;
+      d.onclick = () => {
+        if (!d.classList.contains('sure')) { d.classList.add('sure'); d.textContent = 'Delete?'; clearTimeout(t); t = setTimeout(() => { d.classList.remove('sure'); d.textContent = '🗑'; }, 4000); return; }
+        store.del(slotKey(i)); renderSlots();
+      };
+      b.appendChild(d);
+    }
+    box.appendChild(b);
+  }
+}
+renderSlots();
+Promise.all([loadTown(), fetch('lines.json').then(r => r.json()), Promise.race([document.fonts.load('800 66px "Baloo 2"'), sleep(2500)]).catch(() => 0)]).then(([g, lines]) => {
+  LINES = lines;
+  g.scene.traverse(o => { if (o.isMesh && o.material && o.material.name) MAT[o.material.name] = o.material; });
+  for (const c of g.scene.children) T[c.name] = c;
+  const DEF = {Asphalt:0x4a4d52, Sidewalk:0xcfc9bd, Paint:0xf5f1e3, Ballast:0x8b847a, Dirt:0xb08a5e, Soil:0x7a5a3e, Grass:0x6daa48, Metal:0x8e949b, DarkWood:0x4e3221, Wood:0x7a4b2c, Stone:0x9a958c, White:0xf4f1ea, Dark:0x2b2e33};
+  for (const [n, c] of Object.entries(DEF)) if (!MAT[n]) { MAT[n] = std(c); MAT[n].name = n; }
+  MAT.Metal.metalness = Math.min(MAT.Metal.metalness, .6);
+  buildWorld(); ready = true; $('load').hidden = true;
+}).catch(err => { $('load').textContent = 'Could not load the town: ' + (err && err.message || err); console.error(err); });
+
+let started = false;
+async function start(i){
+  if (started) return; started = true;
+  initAudio();
+  if (!ready) { $('slots').style.opacity = .5; while (!ready) await sleep(200); }
+  load(i); if (!readSlot(i)) save(); restoreSaved();
+  $('title').hidden = true; $('hud').hidden = false; titleSpin = false;
+  cam.position.copy(ctl.target).addScaledVector(DIR, 50); cam.zoom = .8; cam.updateProjectionMatrix();
+  if (AC) for (const id of ['in1', 'in2', 'in3', 'tap', 'w_go']) loadClip(id);
+  hud(); runStory();
+}
+$('menuBtn').onclick = () => { $('menu').hidden = false; const [ani] = SLOTLOOK[cur - 1]; $('mNote').textContent = `Save ${cur} ${ani} · saves by itself after each task.` + (micOK ? '' : ' Speaking needs the microphone: here, tap the answers; the speaking version runs from a web address in Safari.'); };
+$('mResume').onclick = () => $('menu').hidden = true;
+$('mSave').onclick = () => { const ok = save(); $('menu').hidden = true; toast(ok ? '💾' : '⚠️'); };
+$('mSwitch').onclick = () => { save(); location.reload(); };
+$('mSound').onclick = () => { sound = !sound; $('mSound').textContent = sound ? '🔊 Sound: on' : '🔇 Sound: off'; };
+let restartT = 0;
+$('mRestart').onclick = () => {
+  const b = $('mRestart');
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '↺ Tap again to erase this save'; b.style.background = '#ffd9d2'; clearTimeout(restartT);
+    restartT = setTimeout(() => { delete b.dataset.sure; b.textContent = '↺ Start over'; b.style.background = ''; }, 4000); return; }
+  store.del(slotKey(cur)); location.reload();
+};
+window.__LM = {S, LOTS, cam, V, TR, get cur(){ return cur; }, get step(){ return S.step; }, project(x, y, z = 0){ const p = V(x, y, z).project(cam); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; }};
+}
+</script>
+</body>
+</html>

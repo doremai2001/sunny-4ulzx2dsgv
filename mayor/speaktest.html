@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Say it! 麥克風測試</title>
+<meta name="claude:search" content="A microphone test page for a child's English speaking game. A picture appears, a voice says the word, the child taps a big microphone button and says it; the page checks the speech with the browser's built-in recognition and logs success rate and hangs. Results can be copied at the end.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#2a7bd6;--card:#fffdf6;--ink:#1d2433;--acc:#ffb81c;--ok:#2fb55a;--no:#e8553e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#56a6f2,var(--bg) 60%,#1b5aa6);color:var(--ink);font:17px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+button{font:inherit;cursor:pointer;border:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:760px;margin:0 auto;padding:18px 16px 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.top{width:100%;display:flex;justify-content:space-between;align-items:center;color:#fff}
+.stars{font-size:26px;letter-spacing:2px}
+.card{width:100%;background:var(--card);border-radius:32px;box-shadow:0 14px 0 #0003;padding:24px 18px 28px;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative}
+.pic{font-size:min(34vw,190px);line-height:1.1}
+.word{font-size:min(9vw,52px);font-weight:800;text-align:center;line-height:1.1}
+.heard{min-height:28px;color:#667;font-size:16px;text-align:center}
+.row{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap}
+.say{width:64px;height:64px;border-radius:50%;background:#e9eefb;font-size:30px}
+.mic{width:150px;height:150px;border-radius:50%;background:var(--acc);font-size:66px;box-shadow:0 8px 0 #c98700}
+.mic:active{transform:translateY(4px);box-shadow:0 4px 0 #c98700}
+.mic.on{background:var(--no);box-shadow:0 8px 0 #9d2f1f;animation:pulse 1s infinite}
+.mic:disabled{opacity:.45}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.burst{position:absolute;inset:0;display:grid;place-items:center;font-size:120px;pointer-events:none;opacity:0}
+.burst.go{animation:pop 1s}
+@keyframes pop{20%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(1.6)}}
+.start{background:var(--acc);font-size:34px;font-weight:800;padding:18px 44px;border-radius:24px;box-shadow:0 8px 0 #c98700}
+.note{color:#fff;font-size:14px;text-align:center;opacity:.9;max-width:560px}
+.diag{width:100%;background:#0003;color:#fff;border-radius:16px;padding:10px 14px;font-size:13px;line-height:1.45}
+.diag b{color:#ffe08a}
+textarea{width:100%;height:220px;font:12px/1.4 ui-monospace,monospace;border-radius:12px;padding:10px;-webkit-user-select:text;user-select:text}
+.copy{background:#fff;padding:10px 22px;border-radius:14px;font-weight:800}
+h2{margin:0;font-size:30px;text-align:center}
+</style>
+<main>
+  <div class="top"><span id="prog">0 / 12</span><span class="stars" id="stars"></span></div>
+
+  <section class="card" id="intro">
+    <div class="pic">🎤</div>
+    <h2>Say it!</h2>
+    <button class="start" id="go">Start ▶</button>
+  </section>
+
+  <section class="card" id="play" hidden>
+    <div class="pic" id="pic"></div>
+    <div class="word" id="word"></div>
+    <div class="heard" id="heard"></div>
+    <div class="row">
+      <button class="say" id="again" aria-label="再聽一次">🔊</button>
+      <button class="mic" id="mic" aria-label="按下說話">🎤</button>
+    </div>
+    <div class="burst" id="burst">⭐</div>
+  </section>
+
+  <section class="card" id="done" hidden>
+    <div class="pic">🏆</div>
+    <h2 id="sum"></h2>
+    <div class="heard">把下面的結果複製給 Claude</div>
+    <textarea id="log" readonly></textarea>
+    <button class="copy" id="copy">Copy 複製結果</button>
+  </section>
+
+  <p class="note">家長說明：請用 iPad 的 <b>Safari</b> 開（不要加到主畫面）。第一次按 🎤 時 Safari 會問麥克風和語音辨識，請按「允許」。每個字最多試兩次，兩次沒過會再示範一次，第三次不論結果都過關。測試結果只顯示在這台 iPad 的畫面上，不會上傳；但說話的聲音會由 Safari 送到 Apple 的辨識服務。</p>
+  <div class="diag" id="diag"></div>
+</main>
+
+<script>
+{
+const ITEMS=[
+ {t:'dog',p:'🐶'},{t:'cat',p:'🐱'},{t:'apple',p:'🍎'},{t:'banana',p:'🍌'},
+ {t:'red',p:'🟥'},{t:'blue',p:'🟦'},{t:'car',p:'🚗'},{t:'ball',p:'⚽'},
+ {t:'fish',p:'🐟'},{t:'three',p:'3️⃣'},
+ {t:'I like dogs',p:'😊🐶'},{t:'I want an apple, please',p:'🙋🍎'}
+];
+const ALIAS={three:['tree','free','3','through'],two:['to','too','2'],red:['read'],blue:['blew'],dog:['dug','doug'],cat:['kat','cats'],car:['cars','kar'],ball:['balls','bowl'],fish:['fishes'],apple:['apples'],banana:['bananas'],dogs:['dog','docs'],want:['wanna'],an:['and','a'],please:['pleas']};
+const $=i=>document.getElementById(i);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const inFrame=(()=>{try{return self!==top}catch(e){return true}})();
+const T0=Date.now();
+const log=[];let idx=0,tries=0,stars=0,busy=false,rec=null,timer=null,hangT=null;
+
+$('diag').innerHTML=`辨識功能：<b>${SR?'有':'沒有'}</b>　主畫面模式：<b>${standalone?'是（建議改用 Safari 分頁）':'否'}</b>　內嵌頁面：<b>${inFrame?'是（麥克風可能被擋）':'否'}</b><br>${navigator.userAgent.replace(/[<>]/g,'')}`;
+
+/* --- voice --- */
+let enVoice=null;
+function pickVoice(){const v=speechSynthesis.getVoices();enVoice=v.find(x=>/en-US/i.test(x.lang)&&/Samantha|Ava|Allison|Google US/i.test(x.name))||v.find(x=>/en-US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(text,lang='en-US',rate=.8){return new Promise(res=>{
+  if(!('speechSynthesis' in window))return res();
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=rate;
+  if(lang==='en-US'&&enVoice)u.voice=enVoice;
+  let d=false;const fin=()=>{if(!d){d=true;setTimeout(res,350)}};u.onend=fin;u.onerror=fin;
+  setTimeout(fin,4000+text.length*150);speechSynthesis.speak(u)})}
+
+/* --- matching --- */
+const toks=s=>s.toLowerCase().replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean);
+function lev(a,b){const m=a.length,n=b.length,d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function tokOK(want,got){if(got===want||got===want+'s')return true;if((ALIAS[want]||[]).includes(got))return true;return want.length>=4&&lev(want,got)<=1}
+function score(target,heard){const w=toks(target),h=toks(heard);if(!w.length||!h.length)return 0;
+  let hit=0;for(const x of w)if(h.some(y=>tokOK(x,y)))hit++;return hit/w.length}
+const pass=(target,s)=>toks(target).length===1?s>=1:s>=.6;
+
+/* --- flow --- */
+function show(){const it=ITEMS[idx];tries=0;$('pic').textContent=it.p;$('word').textContent=it.t;$('heard').textContent='';
+  $('prog').textContent=`${idx+1} / ${ITEMS.length}`;$('mic').disabled=true;
+  speak(it.t).then(()=>{$('mic').disabled=false})}
+function finishItem(ok){if(ok){stars++;$('stars').textContent='⭐'.repeat(stars);const b=$('burst');b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}
+  setTimeout(()=>{idx++;idx<ITEMS.length?show():end()},ok?1100:600)}
+
+function listen(){
+  if(busy)return;const it=ITEMS[idx];
+  if(!SR){$('heard').textContent='這個瀏覽器沒有語音辨識';log.push({w:it.t,try:tries+1,res:'no-SR'});tries++;afterFail(it);return}
+  busy=true;tries++;
+  const r=new SR();rec=r;r.lang='en-US';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+  const t=Date.now();let alts=[],interim='',err='',gotFinal=false,ended=false,to=false;
+  $('mic').classList.add('on');$('heard').textContent='👂 …';
+  r.onresult=e=>{const res=e.results[e.results.length-1];const a=[...res].map(x=>x.transcript.trim());
+    if(res.isFinal){gotFinal=true;alts=a;r.stop()}else{interim=a[0]||'';$('heard').textContent='👂 '+interim}};
+  r.onerror=e=>{err=e.error||'error'};
+  r.onend=()=>{if(ended)return;ended=true;clearTimeout(timer);clearTimeout(hangT);done(false)};
+  // no final result within 7 s: stop; no onend 1.5 s after that: count as a hang
+  timer=setTimeout(()=>{to=true;try{r.stop()}catch(e){};hangT=setTimeout(()=>{if(!ended){ended=true;try{r.abort()}catch(e){};done(true)}},1500)},7000);
+  try{r.start()}catch(e){err='start:'+e.message;ended=true;clearTimeout(timer);done(false)}
+
+  function done(hung){
+    busy=false;rec=null;$('mic').classList.remove('on');
+    if(!alts.length&&interim)alts=[interim];
+    const best=alts.reduce((m,a)=>Math.max(m,score(it.t,a)),0);
+    const ok=pass(it.t,best);
+    log.push({w:it.t,try:tries,ms:Date.now()-t,heard:alts.join(' | ')||'',final:gotFinal,score:+best.toFixed(2),ok,err:err||'',hang:hung,to});
+    $('heard').textContent=alts.length?'👂 '+alts[0]:(hung?'（卡住了）':err?'（'+err+'）':'（沒聽到）');
+    if(err==='not-allowed'||err==='service-not-allowed'){$('heard').textContent='麥克風或語音辨識沒有被允許：請到「設定 → Safari」打開，或重新整理再按允許';return}
+    if(ok){speak(['Great!','Super!','Yes!','Well done!'][stars%4]);finishItem(true);return}
+    afterFail(it);
+  }
+}
+function afterFail(it){
+  if(tries>=3){log[log.length-1].assist=true;finishItem(true);return}
+  $('mic').disabled=true;
+  const p=tries===1?speak('Try again!'):speak('Listen.').then(()=>speak(it.t,'en-US',.7));
+  p.then(()=>{$('mic').disabled=false})
+}
+function end(){
+  $('play').hidden=true;$('done').hidden=false;
+  const by=w=>log.filter(x=>x.w===w);
+  const first=ITEMS.filter(i=>by(i.t)[0]?.ok).length;
+  const two=ITEMS.filter(i=>by(i.t).slice(0,2).some(x=>x.ok)).length;
+  const hangs=log.filter(x=>x.hang).length,tos=log.filter(x=>x.to).length,errs={};log.forEach(x=>{if(x.err)errs[x.err]=(errs[x.err]||0)+1});
+  $('sum').textContent=`一次成功 ${first} / 12，兩次內 ${two} / 12`;
+  const head=[`SAYIT-TEST ${new Date().toLocaleString('zh-TW')}`,`SR=${!!SR} standalone=${standalone} iframe=${inFrame}`,navigator.userAgent,
+    `一次成功 ${first}/12；兩次內 ${two}/12；7 秒沒結果 ${tos} 次；卡住 ${hangs} 次；錯誤 ${JSON.stringify(errs)}；總時間 ${Math.round((Date.now()-T0)/1000)} 秒`,'---'];
+  $('log').value=head.concat(log.map(x=>`${x.w} #${x.try} ${x.ok?'OK':'NO'}${x.assist?'(示範後過關)':''} ${x.score??''} ${x.ms??''}ms final=${x.final} timeout=${x.to} hang=${x.hang} err=${x.err} heard="${x.heard??''}"`)).join('\n');
+  speak('Great job!');
+}
+
+$('go').onclick=()=>{speak(' ');$('intro').hidden=true;$('play').hidden=false;show()};
+$('mic').onclick=()=>{if(rec){try{rec.stop()}catch(e){}return}speechSynthesis.cancel();listen()};
+$('again').onclick=()=>speak(ITEMS[idx].t);
+$('copy').onclick=async()=>{const ta=$('log');try{await navigator.clipboard.writeText(ta.value);$('copy').textContent='已複製 ✓'}catch(e){ta.focus();ta.select();$('copy').textContent='已選取，請按拷貝'}};
+}
+</script>
+</body>
+</html>
