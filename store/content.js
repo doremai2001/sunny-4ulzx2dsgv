@@ -1,0 +1,238 @@
+// 小牛便利商店：題目與台詞。改題目只改這裡。
+// 每題：id, who（誰說的）, say（念的句子；[:ㄏㄢ4] 是給錄音用的注音，不會顯示）, 其餘是這一關的答案與圖
+// who：ox 小牛、rabbit 兔奶奶、cat 小貓、dog 小狗、bear 大熊、fox 狐狸小姐、peng 企鵝弟弟、frog 青蛙、sheep 綿羊媽媽、eleph 大象伯伯
+(function(){
+const C={};
+// ---------- 1 時鐘 ----------  a: 答案（分鐘，0 = 12:00）  s: 時鐘一開始停在哪裡
+C.clock=[[
+ {id:"k11",who:"ox",say:"早上七點，要開門了。請把時鐘撥到七點。",a:420,s:0,pic:"door"},
+ {id:"k12",who:"eleph",say:"送牛奶的車子，九點會到。請把時鐘撥到九點。",a:540,s:0,pic:"truck"},
+ {id:"k13",who:"bear",say:"中午十二點，大家肚子都餓了。請把時鐘撥到十二點。",a:0,s:540,pic:"rice"},
+ {id:"k14",who:"rabbit",say:"下午三點，是吃點心的時間。請把時鐘撥到三點。",a:180,s:0,pic:"pudding"},
+ {id:"k15",who:"sheep",say:"下午五點，小朋友放學了。請把時鐘撥到五點。",a:300,s:180,pic:"bag"},
+ {id:"k16",who:"ox",say:"晚上八點，要打掃店裡。請把時鐘撥到八點。",a:480,s:300,pic:"broom"}
+],[
+ {id:"k21",who:"bear",say:"麵包六點半出爐。請把時鐘撥到六點半。",a:390,s:360,pic:"bread"},
+ {id:"k22",who:"peng",say:"校車七點半會經過店門口。請把時鐘撥到七點半。",a:450,s:360,pic:"bus"},
+ {id:"k23",who:"eleph",say:"送報紙的叔叔，八點半會來。請把時鐘撥到八點半。",a:510,s:480,pic:"news"},
+ {id:"k24",who:"rabbit",say:"十點半，要幫花澆水。請把時鐘撥到十點半。",a:630,s:600,pic:"flower"},
+ {id:"k25",who:"ox",say:"一點半，是我的午睡時間。請把時鐘撥到一點半。",a:90,s:720-60,pic:"moon"},
+ {id:"k26",who:"cat",say:"四點半，要把冰棒補滿。請把時鐘撥到四點半。",a:270,s:240,pic:"ice"}
+],[
+ {id:"k31",who:"eleph",say:"現在是八點。再過一個小時，送貨的車子就到了。車子幾點會到？",a:540,s:480,pic:"truck"},
+ {id:"k32",who:"bear",say:"現在是十點。再過兩個小時，就要吃午餐。幾點吃午餐？",a:0,s:600,pic:"rice"},
+ {id:"k33",who:"ox",say:"現在是兩點。再過三個小時，媽媽會來接我。媽媽幾點會來？",a:300,s:120,pic:"heart"},
+ {id:"k34",who:"fox",say:"現在是九點。一個小時以前，店門打開了。店門是幾點打開的？",a:480,s:540,pic:"door"},
+ {id:"k35",who:"ox",say:"現在是四點半。再過一個小時，要關冷氣。幾點要關冷氣？",a:330,s:270,pic:"snow"},
+ {id:"k36",who:"sheep",say:"蛋糕要烤兩個小時。三點放進烤箱，幾點會烤好？",a:300,s:180,pic:"cake"}
+],[
+ {id:"k41",who:"bear",say:"麵包九點十分出爐。請把時鐘撥到九點十分。",a:550,s:540,pic:"bread"},
+ {id:"k42",who:"peng",say:"冰淇淋車，兩點二十分會來。請把時鐘撥到兩點二十分。",a:140,s:120,pic:"cone"},
+ {id:"k43",who:"eleph",say:"垃圾[:ㄌㄜ4][:ㄙㄜ4]車，七點四十五分會來。請把時鐘撥到七點四十五分。",a:465,s:420,pic:"trash"},
+ {id:"k44",who:"rabbit",say:"現在是三點。再過十五分鐘，熱湯就煮好了。幾點幾分會煮好？",a:195,s:180,pic:"soup"},
+ {id:"k45",who:"ox",say:"現在是六點半。再過十分鐘，要拖地。幾點幾分要拖地？",a:400,s:390,pic:"broom"},
+ {id:"k46",who:"dog",say:"現在是十一點五十分。再過十分鐘，就是午餐時間。那個時候是幾點？",a:0,s:710,pic:"rice"}
+]];
+// ---------- 2 收銀台 ----------  m:"pay" 湊出這麼多錢；m:"chg" 找錢（g 客人給的）；it: 東西與單價；purse: 可用的硬幣
+C.cash=[[
+ {id:"c11",who:"cat",say:"這顆糖果三元。請幫我從錢包拿出三元。",m:"pay",a:3,it:[["candy",3]]},
+ {id:"c12",who:"dog",say:"這包餅乾五元。請幫我從錢包拿出五元。",m:"pay",a:5,it:[["cookie",5]]},
+ {id:"c13",who:"peng",say:"這枝棒棒糖七元。請幫我從錢包拿出七元。",m:"pay",a:7,it:[["lolly",7]]},
+ {id:"c14",who:"sheep",say:"這塊橡皮擦八元。請幫我從錢包拿出八元。",m:"pay",a:8,it:[["eraser",8]]},
+ {id:"c15",who:"frog",say:"這個氣球六元。請幫我從錢包拿出六元。",m:"pay",a:6,it:[["balloon",6]]},
+ {id:"c16",who:"rabbit",say:"這顆茶葉蛋十元。請幫我從錢包拿出十元。",m:"pay",a:10,it:[["egg",10]]}
+],[
+ {id:"c21",who:"cat",say:"我要買一瓶十二元的牛奶。請幫我拿出十二元。",m:"pay",a:12,it:[["milk",12]]},
+ {id:"c22",who:"bear",say:"我要一個二十五元的飯糰。請幫我拿出二十五元。",m:"pay",a:25,it:[["rice",25]]},
+ {id:"c23",who:"rabbit",say:"我要買十八元的布丁。請幫我拿出十八元。",m:"pay",a:18,it:[["pudding",18]]},
+ {id:"c24",who:"dog",say:"我買一顆六元的糖果，給你十元。要找我多少錢？",m:"chg",a:4,g:10,it:[["candy",6]]},
+ {id:"c25",who:"peng",say:"一枝鉛筆七元，我給你十元。要找我多少錢？",m:"chg",a:3,g:10,it:[["pencil",7]]},
+ {id:"c26",who:"fox",say:"一顆蘋果十五元，我給你二十元。要找我多少錢？",m:"chg",a:5,g:20,it:[["apple",15]]}
+],[
+ {id:"c31",who:"eleph",say:"我要買三十五元的三明治。請幫我拿出三十五元。",m:"pay",a:35,it:[["sand",35]]},
+ {id:"c32",who:"dog",say:"這台玩具車六十八元。請幫我拿出六十八元。",m:"pay",a:68,it:[["car",68]]},
+ {id:"c33",who:"sheep",say:"果汁二十元，麵包十五元，我兩樣都要。一共多少錢？請幫我拿出來。",m:"pay",a:35,it:[["juice",20],["bread",15]]},
+ {id:"c34",who:"cat",say:"牛奶十二元，餅乾八元，我兩樣都要。一共多少錢？請幫我拿出來。",m:"pay",a:20,it:[["milk",12],["cookie",8]]},
+ {id:"c35",who:"frog",say:"冰淇淋三十元，我給你五十元。要找我多少錢？",m:"chg",a:20,g:50,it:[["cone",30]]},
+ {id:"c36",who:"bear",say:"飯糰二十五元，我給你五十元。要找我多少錢？",m:"chg",a:25,g:50,it:[["rice",25]]}
+],[
+ {id:"c41",who:"fox",say:"小熊玩偶八十元，我給你一百元。要找我多少錢？",m:"chg",a:20,g:100,it:[["teddy",80]]},
+ {id:"c42",who:"eleph",say:"雨傘六十五元，我給你一百元。要找我多少錢？",m:"chg",a:35,g:100,it:[["umb",65]]},
+ {id:"c43",who:"rabbit",say:"一顆蘋果十元，我要買三顆。一共多少錢？請幫我拿出來。",m:"pay",a:30,it:[["apple",10],["apple",10],["apple",10]]},
+ {id:"c44",who:"sheep",say:"餅乾十五元，果汁二十元，我給你五十元。要找我多少錢？",m:"chg",a:15,g:50,it:[["cookie",15],["juice",20]]},
+ {id:"c45",who:"peng",say:"皮球四十五元，我只有三十元。還[:ㄏㄞ2]差多少錢？請幫我拿出來。",m:"pay",a:15,g:30,it:[["ball",45]]},
+ {id:"c46",who:"bear",say:"一個麵包二十元，我買兩個，給你一百元。要找我多少錢？",m:"chg",a:60,g:100,it:[["bread",20],["bread",20]]}
+]];
+// ---------- 3 月曆 ----------  f: 一日是星期幾（0 日）；n: 這個月幾天；t: 今天；a: 要點的日子（可多個）；w: 要點星期幾；num: 用數字回答
+C.cal=[[
+ {id:"d11",who:"eleph",say:"牛奶十二日會送到。請在月曆上找到十二日。",f:4,n:31,a:[12],pic:"milk"},
+ {id:"d12",who:"rabbit",say:"五日，是小兔子的生日。請在月曆上找到五日。",f:1,n:30,a:[5],pic:"cake"},
+ {id:"d13",who:"ox",say:"二十日，店裡要換新的招牌。請在月曆上找到二十日。",f:2,n:31,a:[20],pic:"sign"},
+ {id:"d14",who:"ox",say:"紅色圈圈，是今天。今天是星期[:ㄑㄧ2]幾？請點最上面那一排。",f:0,n:30,t:11,w:3,pic:"sun"},
+ {id:"d15",who:"fox",say:"三十一日，要幫大家拍照。請在月曆上找到三十一日。",f:5,n:31,a:[31],pic:"camera"},
+ {id:"d16",who:"cat",say:"紅色圈圈，是我的生日。我的生日是星期[:ㄑㄧ2]幾？請點最上面那一排。",f:3,n:31,t:17,w:5,pic:"gift"}
+],[
+ {id:"d21",who:"bear",say:"紅色圈圈，是今天。麵包明天會送來。明天是哪一天？",f:1,n:30,t:8,a:[9],pic:"bread"},
+ {id:"d22",who:"sheep",say:"紅色圈圈，是今天。雞蛋是昨天送來的。昨天是哪一天？",f:4,n:31,t:15,a:[14],pic:"egg"},
+ {id:"d23",who:"eleph",say:"紅色圈圈，是今天。後天要送冰棒來。後天是哪一天？",f:6,n:31,t:19,a:[21],pic:"ice"},
+ {id:"d24",who:"fox",say:"每個星期[:ㄑㄧ2]六，店裡都有特價。請把星期[:ㄑㄧ2]六，全部都找出來。",f:2,n:30,col:6,pic:"sale"},
+ {id:"d25",who:"ox",say:"這個月的第一個星期[:ㄑㄧ2]日，店裡休息。是哪一天？",f:3,n:31,a:[5],pic:"moon"},
+ {id:"d26",who:"frog",say:"紅色圈圈，是今天。前天，餅乾都賣完了。前天是哪一天？",f:5,n:30,t:23,a:[21],pic:"cookie"}
+],[
+ {id:"d31",who:"eleph",say:"紅色圈圈，是今天。再過三天，果汁會送到。是哪一天？",f:2,n:31,t:9,a:[12],pic:"juice"},
+ {id:"d32",who:"peng",say:"紅色圈圈，是今天。再過五天，新的玩具車會送到。是哪一天？",f:0,n:30,t:11,a:[16],pic:"car"},
+ {id:"d33",who:"sheep",say:"紅色圈圈，是今天。再過一個星期[:ㄑㄧ2]，要進新的花。是哪一天？",f:4,n:31,t:13,a:[20],pic:"flower"},
+ {id:"d34",who:"fox",say:"第二個星期[:ㄑㄧ2]三，要換新的海報。是哪一天？",f:1,n:30,a:[10],pic:"sign"},
+ {id:"d35",who:"ox",say:"每個月的最後一天，我要算錢。這個月的最後一天，是哪一天？",f:6,n:30,a:[30],pic:"coin"},
+ {id:"d36",who:"rabbit",say:"紅色圈圈，是今天。三天以前，我買了蘋果。是哪一天買的？",f:3,n:31,t:22,a:[19],pic:"apple"}
+],[
+ {id:"d41",who:"cat",say:"今天是十四日，我的生日是二十日。還[:ㄏㄞ2]要等幾天？",f:2,n:31,t:14,num:6,pic:"cake"},
+ {id:"d42",who:"fox",say:"特價從十日開始，一共有五天。最後一天是哪一天？",f:5,n:30,a:[14],pic:"sale"},
+ {id:"d43",who:"eleph",say:"紅色圈圈，是今天。再過兩個星期[:ㄑㄧ2]，要送新的冰箱。是哪一天？",f:1,n:31,t:7,a:[21],pic:"snow"},
+ {id:"d44",who:"ox",say:"請數一數，這個月一共有幾個星期[:ㄑㄧ2]日？",f:0,n:30,num:5,pic:"sun"},
+ {id:"d45",who:"rabbit",say:"草莓從六日賣到九日。一共賣了幾天？",f:4,n:30,num:4,pic:"berry"},
+ {id:"d46",who:"bear",say:"第三個星期[:ㄑㄧ2]五，我要請大家吃蛋糕。是哪一天？",f:3,n:31,a:[17],pic:"cake"}
+]];
+// ---------- 4 量長度 ----------
+// m:"cmp" 比較（o: 東西種類, L: 長度, a: 第幾個）  m:"unit" 用小東西量  m:"ruler" 用尺量  m:"cut" 剪緞帶  m:"num" 聽完用數字回答（bars: 提示圖）  m:"two" 聽完選緞帶
+C.len=[[
+ {id:"l11",who:"fox",say:"我要最長[:ㄔㄤ2]的緞帶。請拿最長[:ㄔㄤ2]的給我。",m:"cmp",o:"rib",L:[5,9,7],a:1},
+ {id:"l12",who:"peng",say:"我要最短的鉛筆。請拿最短的給我。",m:"cmp",o:"pencil",L:[8,6,4],a:2},
+ {id:"l13",who:"bear",say:"我要最高的瓶子。請拿最高的給我。",m:"cmp",o:"bottle",L:[9,6,4],a:0},
+ {id:"l14",who:"cat",say:"我要最矮的娃娃。請拿最矮的給我。",m:"cmp",o:"doll",L:[7,4,9],a:1},
+ {id:"l15",who:"sheep",say:"我要最粗的蠟燭。請拿最粗的給我。",m:"cmp",o:"candle",L:[4,6,9],a:2},
+ {id:"l16",who:"rabbit",say:"我有一條紅緞帶。請找一條跟它一樣長[:ㄔㄤ2]的。",m:"cmp",o:"rib",L:[8,4,6],a:2,same:6}
+],[
+ {id:"l21",who:"peng",say:"這枝鉛筆，有幾個迴紋針長[:ㄔㄤ2]？排排看，再數一數。",m:"unit",o:"pencil",u:"clip",a:5},
+ {id:"l22",who:"fox",say:"這條緞帶，有幾塊積木長[:ㄔㄤ2]？排排看，再數一數。",m:"unit",o:"rib",u:"block",a:7},
+ {id:"l23",who:"bear",say:"這枝湯匙，有幾塊積木長[:ㄔㄤ2]？排排看，再數一數。",m:"unit",o:"spoon",u:"block",a:4},
+ {id:"l24",who:"cat",say:"紅緞帶有五塊積木長[:ㄔㄤ2]，藍緞帶有八塊積木長[:ㄔㄤ2]。我要比較長[:ㄔㄤ2]的那一條。",m:"two",c:["#d9402f","#2f7fd0"],L:[5,8],a:1},
+ {id:"l25",who:"dog",say:"紅緞帶有九塊積木長[:ㄔㄤ2]，藍緞帶有六塊積木長[:ㄔㄤ2]。我要比較短的那一條。",m:"two",c:["#d9402f","#2f7fd0"],L:[9,6],a:1},
+ {id:"l26",who:"rabbit",say:"這條緞帶，有幾個迴紋針長[:ㄔㄤ2]？排排看，再數一數。",m:"unit",o:"rib",u:"clip",a:6}
+],[
+ {id:"l31",who:"peng",say:"這枝鉛筆有幾公分長[:ㄔㄤ2]？請用尺量[:ㄌㄧㄤ2]量看。",m:"ruler",o:"pencil",a:7},
+ {id:"l32",who:"fox",say:"這條緞帶有幾公分長[:ㄔㄤ2]？請用尺量[:ㄌㄧㄤ2]量看。",m:"ruler",o:"rib",a:10},
+ {id:"l33",who:"bear",say:"這枝湯匙有幾公分長[:ㄔㄤ2]？請用尺量[:ㄌㄧㄤ2]量看。",m:"ruler",o:"spoon",a:9},
+ {id:"l34",who:"sheep",say:"我要包禮物。請剪一條八公分的緞帶給我。",m:"cut",a:8},
+ {id:"l35",who:"cat",say:"我要綁頭髮。請剪一條六公分的緞帶給我。",m:"cut",a:6},
+ {id:"l36",who:"rabbit",say:"我要做蝴蝶結。請剪一條十二公分的緞帶給我。",m:"cut",a:12}
+],[
+ {id:"l41",who:"fox",say:"紅緞帶十二公分，藍緞帶八公分。紅緞帶比藍緞帶長[:ㄔㄤ2]幾公分？",m:"num",a:4,bars:[["#d9402f",12],["#2f7fd0",8]]},
+ {id:"l42",who:"sheep",say:"一條緞帶五公分，兩條接起來，有幾公分？",m:"num",a:10,bars:[["#d9402f",5],["#2f7fd0",5]],join:1},
+ {id:"l43",who:"bear",say:"緞帶本來有十五公分，剪掉五公分。還[:ㄏㄞ2]剩下幾公分？",m:"num",a:10,bars:[["#d9402f",15,5]]},
+ {id:"l44",who:"dog",say:"這把尺斷掉了，從二開始。這枝鉛筆有幾公分長[:ㄔㄤ2]？",m:"ruler",o:"pencil",a:7,z:2},
+ {id:"l45",who:"cat",say:"我有七公分的緞帶。要做十公分的手環，還[:ㄏㄞ2]差幾公分？請剪給我。",m:"cut",a:3},
+ {id:"l46",who:"rabbit",say:"我要兩條一樣長[:ㄔㄤ2]的緞帶，每一條四公分。一共要剪幾公分？請剪給我。",m:"cut",a:8}
+]];
+// ---------- 5 排貨架 ----------  m:"pick" 全部找出來（ok 種類、set 全部）  m:"sort" 分到架子上  m:"pat" 接下來放什麼  m:"tan" 拼圖形
+C.shelf=[[
+ {id:"s11",who:"rabbit",say:"我要買圓形的餅乾。請把圓形的，全部都找出來。",m:"pick",ok:["cir"],set:["cir","tri","cir","sq","cir","rec","tri","cir"]},
+ {id:"s12",who:"bear",say:"我要買三角形的餅乾。請把三角形的，全部都找出來。",m:"pick",ok:["tri"],set:["tri","sq","tri2","cir","tri3","rec","sq","tri"]},
+ {id:"s13",who:"cat",say:"我要買正方形的餅乾。請把正方形的，全部都找出來。",m:"pick",ok:["sq"],set:["sq","rec","sqr","cir","rec2","sq","tri","rec"]},
+ {id:"s14",who:"sheep",say:"我要買長[:ㄔㄤ2]方形的餅乾。請把長[:ㄔㄤ2]方形的，全部都找出來。",m:"pick",ok:["rec"],set:["rec","sq","rec2","tri","cir","rec","sq","cir"]},
+ {id:"s15",who:"ox",say:"請把餅乾排到架子上。一樣形狀的，放在同一層。",m:"sort",bins:["cir","tri","sq"],set:["cir","sq","tri","cir","tri2","sq"]},
+ {id:"s16",who:"ox",say:"請把餅乾排到架子上。要看清楚，正方形和[:ㄏㄢ4]長[:ㄔㄤ2]方形不一樣喔。",m:"sort",bins:["sq","rec","tri"],set:["rec","sq","tri3","rec2","sqr","tri"]}
+],[
+ {id:"s21",who:"dog",say:"我要買像球一樣圓的東西。請全部都找出來。",m:"pick",ok:["ball"],solid:1,set:["ball","can","ball2","box","cube","ball3","can2","box2"]},
+ {id:"s22",who:"bear",say:"我要買罐頭，就是圓柱的形狀。請全部都找出來。",m:"pick",ok:["can"],solid:1,set:["can","ball","can2","cube","box","can3","ball2","box2"]},
+ {id:"s23",who:"fox",say:"我要買盒子。盒子有平平的面，還[:ㄏㄞ2]有尖尖的角。請全部都找出來。",m:"pick",ok:["box","cube"],solid:1,set:["box","ball","cube","can","box2","ball2","can2","cube2"]},
+ {id:"s24",who:"ox",say:"請把東西排好。球放一層，罐頭放一層，盒子放一層。",m:"sort",solid:1,bins:["ball","can","box"],set:["can","box","ball","box2","can2","ball2"]},
+ {id:"s25",who:"frog",say:"哪些東西，不管怎麼放，都會滾來滾去？請全部都找出來。",m:"pick",ok:["ball"],solid:1,set:["box","ball","cube","ball3","box2","ball2","cube2","box"]},
+ {id:"s26",who:"ox",say:"哪些東西，可以一個一個疊高高？請全部都找出來。",m:"pick",ok:["box","cube","can"],solid:1,set:["ball","box","can","ball2","cube","ball3","can2","ball"]}
+],[
+ {id:"s31",who:"cat",say:"我要的餅乾，有三個邊，三個角。請全部都找出來。",m:"pick",ok:["tri"],set:["sq","tri2","cir","tri3","rec","tri","pen","tri"]},
+ {id:"s32",who:"fox",say:"我要的餅乾，沒有角，也沒有直直的邊。請全部都找出來。",m:"pick",ok:["cir","ell"],set:["cir","sq","ell","tri","rec","cir","pen","tri2"]},
+ {id:"s33",who:"sheep",say:"我要的餅乾，有四個角，而且四個邊都一樣長[:ㄔㄤ2]。請全部都找出來。",m:"pick",ok:["sq"],set:["rec","sq","tri","sqr","rec2","cir","sq","pen"]},
+ {id:"s34",who:"ox",say:"餅乾有規律地排成一排。最後的空位，要放哪一個？",m:"pat",seq:["cir","tri","cir","tri","cir"],a:"tri",op:["cir","tri","sq"]},
+ {id:"s35",who:"ox",say:"看看這一排的規律。最後的空位，要放哪一個呢？",m:"pat",seq:["sq","cir","cir","sq","cir"],a:"cir",op:["sq","tri","cir"]},
+ {id:"s36",who:"ox",say:"請按照角的數量排好。三個角的放一層，四個角的放一層，沒有角的放一層。",m:"sort",bins:["tri","quad","round"],set:["rec","tri2","ell","sqr","tri3","cir"]}
+],[
+ {id:"s41",who:"rabbit",say:"請用兩塊三角形的餅乾，拼成一個正方形。",m:"tan",shape:"sq1",pc:["t","t"]},
+ {id:"s42",who:"bear",say:"請用兩塊三角形的餅乾，拼成一個大三角形。",m:"tan",shape:"tri2",pc:["t","t"]},
+ {id:"s43",who:"peng",say:"請用正方形和[:ㄏㄢ4]三角形的餅乾，拼成一棟房子。",m:"tan",shape:"house",pc:["q","t","t","q"]},
+ {id:"s44",who:"frog",say:"請用這些餅乾，拼成一艘船。",m:"tan",shape:"boat",pc:["t","q","q","t","t"]},
+ {id:"s45",who:"cat",say:"請用這些餅乾，拼成一條魚。",m:"tan",shape:"fish",pc:["t","t","t","t","t","t"]},
+ {id:"s46",who:"dog",say:"請用這些餅乾，拼成一個超大的三角形。",m:"tan",shape:"tri4",pc:["t","t","t","t","q","q"]}
+]];
+// ---------- 6 統計 ----------  題目共用，數字每次隨機
+C.stat={
+ build:{id:"t_build",who:"ox",say:"這些是今天賣掉的東西。請一個一個，放到圖表上。"},
+ most:{id:"t_most",who:"ox",say:"看看圖表，哪一種賣得最多？"},
+ least:{id:"t_least",who:"ox",say:"看看圖表，哪一種賣得最少？"},
+ same:{id:"t_same",who:"ox",say:"看看圖表，哪兩種賣得一樣多？"},
+ more:{id:"t_more",who:"ox",say:"賣得最多的，明天要多進一點貨。明天要多進哪一種？"},
+ all:{id:"t_all",who:"ox",say:"看看圖表，今天一共賣了幾個東西？"},
+ n_milk:{id:"t_n_milk",who:"ox",say:"看看圖表，牛奶賣了幾瓶？"},
+ n_bread:{id:"t_n_bread",who:"ox",say:"看看圖表，麵包賣了幾個？"},
+ n_apple:{id:"t_n_apple",who:"ox",say:"看看圖表，蘋果賣了幾顆？"},
+ n_ice:{id:"t_n_ice",who:"ox",say:"看看圖表，冰棒賣了幾枝？"},
+ d_milk_bread:{id:"t_d1",who:"ox",say:"看看圖表，牛奶比麵包多賣了幾個？"},
+ d_apple_ice:{id:"t_d2",who:"ox",say:"看看圖表，蘋果比冰棒多賣了幾個？"},
+ d_bread_apple:{id:"t_d3",who:"ox",say:"看看圖表，麵包比蘋果多賣了幾個？"},
+ d_ice_milk:{id:"t_d4",who:"ox",say:"看看圖表，冰棒比牛奶多賣了幾個？"},
+ s_milk_bread:{id:"t_s1",who:"ox",say:"看看圖表，牛奶和[:ㄏㄢ4]麵包，一共賣了幾個？"},
+ s_apple_ice:{id:"t_s2",who:"ox",say:"看看圖表，蘋果和[:ㄏㄢ4]冰棒，一共賣了幾個？"},
+ tally:{id:"t_tally",who:"ox",say:"這是用正字做的記錄。寫好一個正字，就是五個。"},
+ b_milk6:{id:"t_b1",who:"ox",say:"牛奶賣了六瓶。請把牛奶的長條，拉到六。",b:"milk",a:6},
+ b_bread9:{id:"t_b2",who:"ox",say:"麵包賣了九個。請把麵包的長條，拉到九。",b:"bread",a:9},
+ b_apple_more:{id:"t_b3",who:"ox",say:"牛奶賣了五瓶，蘋果比牛奶多三個。請拉出蘋果的長條。",b:"apple",a:8,fix:["milk",5]},
+ b_ice_less:{id:"t_b4",who:"ox",say:"麵包賣了七個，冰棒比麵包少兩個。請拉出冰棒的長條。",b:"ice",a:5,fix:["bread",7]}
+};
+C.statLv=[["build","n","n","most","least","n"],["build","most","same","n","all3","more"],["build","d","s","d","all","s"],["tn","td","b_milk6","b_bread9","b_apple_more","b_ice_less"]];
+// ---------- 7 電話 ----------  m:"num" 用數字回答；m:"pack" 照著裝袋。pic: 答錯以後才出現的提示圖 [東西, 數量, 樣子]；x 劃掉、+ 加進來、? 還不知道
+C.phone=[[
+ {id:"p11",who:"rabbit",say:"我要三顆蘋果，和[:ㄏㄢ4]兩個麵包。請幫我裝起來。",m:"pack",a:{apple:3,bread:2}},
+ {id:"p12",who:"bear",say:"架子上有五瓶牛奶，我買走兩瓶。還[:ㄏㄞ2]剩下幾瓶？",m:"num",a:3,pic:[["milk",5,"x2"]]},
+ {id:"p13",who:"sheep",say:"籃子裡有四顆蘋果，又放進去三顆。現在有幾顆？",m:"num",a:7,pic:[["apple",4],["apple",3,"+"]]},
+ {id:"p14",who:"dog",say:"我要四瓶牛奶，還[:ㄏㄞ2]要一枝冰棒。請幫我裝起來。",m:"pack",a:{milk:4,ice:1}},
+ {id:"p15",who:"fox",say:"有六個小朋友，一個人吃一枝冰棒。要準備幾枝冰棒？",m:"num",a:6,pic:[["kid",6],["ice",6,"?"]]},
+ {id:"p16",who:"bear",say:"架子上有八個麵包，全部都賣完了。還[:ㄏㄞ2]剩下幾個？",m:"num",a:0,pic:[["bread",8,"x8"]]}
+],[
+ {id:"p21",who:"rabbit",say:"我有九顆糖果，大熊有六顆。我比大熊多幾顆？",m:"num",a:3,pic:[["candy",9],["candy",6]]},
+ {id:"p22",who:"cat",say:"我有七顆糖果。再買幾顆，就會有十顆？",m:"num",a:3,pic:[["candy",7],["candy",3,"?"]]},
+ {id:"p23",who:"peng",say:"本來有十二枝冰棒，賣掉了一些，還[:ㄏㄞ2]剩下八枝。賣掉了幾枝？",m:"num",a:4,pic:[["ice",12,"x4"]]},
+ {id:"p24",who:"dog",say:"小貓買了五個麵包，我比小貓多買兩個。我買了幾個？",m:"num",a:7,pic:[["bread",5],["bread",5],["bread",2,"+"]]},
+ {id:"p25",who:"sheep",say:"我要三顆蘋果。牛奶要比蘋果多兩瓶。請幫我裝起來。",m:"pack",a:{apple:3,milk:5}},
+ {id:"p26",who:"fox",say:"哥哥買了六枝冰棒，妹妹買了四枝。他們一共買了幾枝？",m:"num",a:10,pic:[["ice",6],["ice",4,"+"]]}
+],[
+ {id:"p31",who:"rabbit",say:"一盒有六顆蛋，我買兩盒。一共有幾顆蛋？",m:"num",a:12,pic:[["egg",6],["egg",6,"+"]]},
+ {id:"p32",who:"bear",say:"有十顆蘋果，平分給兩個人。一個人有幾顆？",m:"num",a:5,pic:[["apple",5],["apple",5]]},
+ {id:"p33",who:"eleph",say:"車上有八個人。下車三個人，又上車五個人。現在車上有幾個人？",m:"num",a:10,pic:[["kid",8,"x3"],["kid",5,"+"]]},
+ {id:"p34",who:"peng",say:"我今年七歲。我買了三枝冰棒，又買了兩個麵包。我一共買了幾個東西？",m:"num",a:5,pic:[["ice",3],["bread",2,"+"]]},
+ {id:"p35",who:"dog",say:"我在排隊買冰棒。我的前面有三個人，後面有兩個人。連我一共有幾個人？",m:"num",a:6,pic:[["kid",3],["dogf",1],["kid",2]]},
+ {id:"p36",who:"ox",say:"店裡有十五瓶牛奶。早上賣掉五瓶，下午賣掉四瓶。還[:ㄏㄞ2]剩下幾瓶？",m:"num",a:6,pic:[["milk",15,"x9"]]}
+],[
+ {id:"p41",who:"frog",say:"一枝鉛筆五元，我買四枝。一共多少錢？",m:"num",a:20,pic:[["pencil",4],["c5",4]]},
+ {id:"p42",who:"dog",say:"我排在第五個。我的前面有幾個人？",m:"num",a:4,pic:[["kid",4],["dogf",1]]},
+ {id:"p43",who:"cat",say:"媽媽給我五十元。我買了二十元的果汁，又買了十元的糖果。還[:ㄏㄞ2]剩下多少錢？",m:"num",a:20,pic:[["c10",5,"x3"]]},
+ {id:"p44",who:"bear",say:"有十二個麵包，三個裝一袋。可以裝成幾袋？",m:"num",a:4,pic:[["bread",3],["bread",3],["bread",3],["bread",3]]},
+ {id:"p45",who:"fox",say:"小狗買了九顆蘋果，我比小狗少買三顆。我買了幾顆？",m:"num",a:6,pic:[["apple",9],["apple",9,"x3"]]},
+ {id:"p46",who:"rabbit",say:"我要兩個麵包。蘋果要比麵包多一顆，牛奶要跟蘋果一樣多。請幫我裝起來。",m:"pack",a:{bread:2,apple:3,milk:3}}
+]];
+// ---------- 旁白 ----------
+C.say={
+ hello:"大家好，我是小牛。我的便利商店今天開張了！你可以來當小店長嗎？",
+ hello2:"按黃色的大按鈕，就可以開店。也可以點店裡的東西，自己練習。",
+ back:"歡迎回來，小店長！今天要開店嗎？",
+ n_clock:"時鐘",n_cash:"這裡是收銀台",n_cal:"這裡是月曆",n_len:"量[:ㄌㄧㄤ2]長[:ㄔㄤ2]度",n_shelf:"我們來排貨架",n_stat:"統計圖表",n_phone:"電話",
+ day0:"早安！要開店了，先來看時鐘。",day1:"接下來，看月曆進貨。",day2:"貨送來了，把貨架排好吧。",day3:"歡迎光臨！客人來了，請到收銀台。",
+ day4:"有客人要買緞帶，請幫他量[:ㄌㄧㄤ2]一量[:ㄌㄧㄤ2]。",day5:"電話響了！請仔細聽客人說什麼。",day6:"打烊了！來看看今天賣了多少東西。",day7:"今天辛苦了，小店長！這是你的薪水。",
+ ok1:"答對了！",ok2:"好棒喔！",ok3:"沒錯！",ok4:"你真厲害！",ok5:"謝謝你！",
+ no1:"再想一想喔。",no2:"差一點點，再聽一次。",show:"沒關係，我做一次給你看。",you:"換你做做看。",
+ much:"太多了喔，拿掉一點點。",less:"還[:ㄏㄞ2]不夠喔，再加一點點。",
+ up:"你升級了！題目會變難一點點喔。",
+ pic:"圖跑出來了。看著圖，再想一想。",
+ h_k1:"短針指著幾，就是幾點。長[:ㄔㄤ2]針要指著十二。",h_k2:"長[:ㄔㄤ2]針指著六，就是半。",h_k3:"短針走一大格，就是一個小時。",h_k4:"長[:ㄔㄤ2]針走一大格，就是五分鐘。",
+ h_c1:"一個一個數，數到剛剛好就停。",h_c2:"先拿大的十元，再拿小的。",h_c3:"先算出東西一共多少錢。",h_c4:"從東西的價錢往上數，數到客人給的錢，就是要找的錢。",
+ h_d1:"從左邊往右邊數，再換下一排。",h_d2:"明天在今天的後面，昨天在今天的前面。",h_d3:"從今天的下一格開始數。",h_d4:"一個星期[:ㄑㄧ2]有七天，剛好在正下方。",h_d5:"從這一格往上看，看是星期[:ㄑㄧ2]幾。",
+ h_l1:"把一邊對齊，再比比看另外一邊。",h_l2:"一個接一個排好，中間不要有空格。",h_l3:"把尺上的零，對準東西的這一頭。",h_l4:"數一數，中間有幾格。",
+ h_s1:"看看它有幾個邊，幾個角。",h_s2:"想想看，它會不會滾，有沒有角。",h_s3:"點一下餅乾，就可以轉方向。",
+ h_t1:"數一數，這一排有幾個。",h_t2:"兩排比一比，多出來的有幾個？",h_t3:"把每一排都加起來。",h_t4:"把要算的兩排，加起來。",
+ w0:"星期[:ㄑㄧ2]日",w1:"星期[:ㄑㄧ2]一",w2:"星期[:ㄑㄧ2]二",w3:"星期[:ㄑㄧ2]三",w4:"星期[:ㄑㄧ2]四",w5:"星期[:ㄑㄧ2]五",w6:"星期[:ㄑㄧ2]六",
+ yuan:"元",shop:"用你賺的錢，來佈置商店吧！",poor:"錢還[:ㄏㄞ2]不夠，再去開店賺錢吧。",placed:"哇，商店變漂亮了！",rest:"今天開了好多次店，眼睛休息一下吧。",
+ b_plant:"盆栽，五十元。",b_lights:"彩色燈泡，八十元。",b_cat:"小花貓，一百元。",b_gacha:"扭蛋機，一百二十元。",b_cone:"霜淇淋機，一百五十元。",b_train:"小火車，一百八十元。",b_fish:"大魚缸，兩百元。",b_bear:"大熊玩偶，兩百二十元。",b_juke:"點唱機，兩百五十元。",b_neon:"彩虹招牌，三百元。"
+};
+C.price={plant:50,lights:80,cat:100,gacha:120,cone:150,train:180,fish:200,bear:220,juke:250,neon:300};
+C.strip=t=>t.replace(/\[:[^\]]*\]/g,"");
+(typeof window!=="undefined"?window:globalThis).CT=C;if(typeof module!=="undefined")module.exports=C;
+})();
