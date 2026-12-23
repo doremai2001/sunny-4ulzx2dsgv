@@ -5,7 +5,7 @@
 import {THREE,mesh,cyl,cone,sph,box,groundMat,makeMonster,makeMount,lookUp,envFor,weapon,shield} from './battle3d.js';
 import {AIHero} from './aihero.js';
 import {Scenery,has as hasS} from './scenery3d.js';
-import {has as hasM,make as makeM} from './models.js';
+import {has as hasM,make as makeM,need} from './models.js';
 import {makePet,petItem} from './pet3d.js';
 const TAU=Math.PI*2,col=c=>new THREE.Color(c),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 const std=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7},o));
@@ -143,7 +143,7 @@ const TC=new Map(),TQ=[];let TH=null,busy=false,kill=0;
 function thEnsure(){if(TH)return TH;const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(160,160,false);r.outputColorSpace=THREE.SRGBColorSpace;lookUp(r);
   const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(24,1,.05,60);scene.environment=envFor(r);scene.environmentIntensity=.4;scene.add(new THREE.HemisphereLight(0xffffff,0x8a9aa8,.85));const sun=new THREE.DirectionalLight(0xfff1d6,2.2);sun.position.set(-3,6,6);scene.add(sun);return TH={r,scene,cam};}
 function frame(cam,b,asp){const c=b.getCenter(new THREE.Vector3()),s=b.getSize(new THREE.Vector3()),d=Math.max(s.y,s.x/asp)/(2*Math.tan(12*Math.PI/180))*1.12+s.z*.5;cam.aspect=asp;cam.position.set(c.x,c.y+d*.17,c.z+d);cam.lookAt(c);cam.updateProjectionMatrix();}
-async function draw(spec){const T=thEnsure(),W=spec.w||160,H=spec.h||160;T.r.setSize(W,H,false);let obj,hero=null,b=new THREE.Box3();
+async function draw(spec){await need({gear:spec.gear||(spec.item?{x:spec.item[1]}:null),kinds:spec.mon&&!spec.mon.pet?[spec.mon.kind]:[],pal:spec.mon&&spec.mon.pet?spec.mon:spec.model?{g:{t:1}}:null});const T=thEnsure(),W=spec.w||160,H=spec.h||160;T.r.setSize(W,H,false);let obj,hero=null,b=new THREE.Box3();
   if(spec.item){const [sl,id]=spec.item;obj=new THREE.Group();const o=sl==='w'?weapon(id):sl==='s'?shield(id):makeMount(id);if(!o)return null;obj.add(o);
     if(sl==='w'){o.rotation.set(0,0,0);obj.rotation.set(0,.5,-.55);}else if(sl==='s')obj.rotation.y=.5;else{obj.rotation.y=.95;o.userData.update&&o.userData.update(1,false);}
     T.scene.add(obj);obj.updateMatrixWorld(true);b.setFromObject(obj);}

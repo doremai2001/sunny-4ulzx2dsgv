@@ -156,7 +156,7 @@ export function attach(view,api){
   /* short messages that the 2D map floats over the hero */
   floatBox=document.createElement('div');floatBox.className='v3d-float';view.append(floatBox);
   function float(txt){const f=document.createElement('span');f.textContent=txt;floatBox.append(f);setTimeout(()=>f.remove(),950);}
-  const clock=new THREE.Clock();let raf=0,on=false;const tmp=new THREE.Vector3(),camBase=new THREE.Vector3(0,9.5,9.5),camOff=camBase.clone();
+  const clock=new THREE.Clock();let raf=0,on=false,shown=0;const tmp=new THREE.Vector3(),camBase=new THREE.Vector3(0,9.5,9.5),camOff=camBase.clone();
   /* zoom: buttons, pinch and wheel; remembered between visits */
   let zoom=1,zoomT=1;try{zoomT=Math.min(ZMAX,Math.max(ZMIN,+localStorage.getItem('spellquest.zoom')||1));}catch(x){}
   const setZoom=v=>{zoomT=Math.min(ZMAX,Math.max(ZMIN,v));try{localStorage.setItem('spellquest.zoom',zoomT.toFixed(2));}catch(x){}};
@@ -192,10 +192,10 @@ export function attach(view,api){
     sun.position.set(hx-8*Math.max(1,zoom),16*Math.max(1,zoom),hz+10*Math.max(1,zoom));sun.target.position.set(hx,0,hz);
     /* keep the floating messages over the hero's head */
     tmp.set(hx,2.4,hz).project(camera);floatBox.style.left=((tmp.x+1)/2*100)+'%';floatBox.style.top=((1-tmp.y)/2*100)+'%';
-    renderer.render(scene,camera);}
-  function start(){if(on)return;on=true;view.classList.add('v3d');if(!cv.parentNode)view.prepend(cv);resize();const h=api.world().hero;lastX=h.x/U;lastY=h.y/U;camera.position.set(lastX,0.9,lastY).add(camOff);clock.getDelta();frame();}
+    renderer.render(scene,camera);if(doll)shown++;}
+  function start(){if(on)return;on=true;shown=0;view.classList.add('v3d');if(!cv.parentNode)view.prepend(cv);resize();const h=api.world().hero;lastX=h.x/U;lastY=h.y/U;camera.position.set(lastX,0.9,lastY).add(camOff);clock.getDelta();frame();}
   function stop(){on=false;cancelAnimationFrame(raf);}
   function off(){stop();view.classList.remove('v3d');cv.remove();}
   addEventListener('resize',()=>{if(on)setTimeout(resize,60);});
-  return {start,stop,off,float,resize,refresh(){sig='';},get on(){return on;},scene,camera,renderer};
+  return {start,stop,off,float,resize,refresh(){sig='';},get on(){return on;},get ready(){return on&&!!doll&&shown>1;},scene,camera,renderer};
 }

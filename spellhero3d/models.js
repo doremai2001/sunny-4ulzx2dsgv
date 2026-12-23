@@ -3,7 +3,7 @@
 import * as THREE from './three.module.min.js';
 import {GLTFLoader} from './GLTFLoader.js';
 import {unzlibSync} from './fflate.module.js';
-const LIB=new Map();let READY=null;
+const LIB=new Map(),SRC=new Map();
 function b64(s){const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a.buffer;}
 /* small packs made by pack.py: one coloured mesh per model, 16-bit positions, 8-bit colours, differences, deflate */
 const GAM=new Float32Array(256).map((_,i)=>Math.pow(i/255,2.2)),VC=new THREE.MeshStandardMaterial({name:'VC',vertexColors:true,roughness:0.55,metalness:0});
@@ -13,16 +13,25 @@ function unpack(m){const d=unzlibSync(new Uint8Array(b64(m.d))),n=m.v,q=m.i,pos=
   let hw=0;for(let i=0;i<q;i++){const k=d[o+i]|d[o+q+i]<<8;ix[i]=hw-k;if(!k)hw++;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(co,3));g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();
   const me=new THREE.Mesh(g,VC);me.name=m.n;me.castShadow=me.receiveShadow=true;const s=new THREE.Group();s.add(me);return s;}
-/* GitHub copy: the two big packs are stored in pieces (the web uploader takes small files only) and joined here */
-const PARTS={"models_ai.json":["models_ai.p0.bin","models_ai.p1.bin","models_ai.p2.bin"],"models.json":["models.p0.bin","models.p1.bin"]};
-const getPack=url=>PARTS[url]?Promise.all(PARTS[url].map(u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u+' '+r.status);return r.arrayBuffer();}))).then(bs=>{const n=bs.reduce((a,b)=>a+b.byteLength,0),all=new Uint8Array(n);let o=0;for(const b of bs){all.set(new Uint8Array(b),o);o+=b.byteLength;}return JSON.parse(new TextDecoder().decode(all));}):fetch(url).then(r=>r.json());
-export function loadPack(url){
-  return getPack(url).then(pack=>{if(pack.z){for(const k in pack.m)try{LIB.set(k.startsWith('ai_')?k.slice(3):k,unpack(pack.m[k]));}catch(e){console.warn('model',k,e);}return;}const ld=new GLTFLoader();
-    return Promise.all(Object.entries(pack).map(([k,v])=>new Promise(res=>ld.parse(b64(v),'',g=>{const s=g.scene;s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});LIB.set(k.startsWith('ai_')?k.slice(3):k,s);res();},e=>{console.warn('model',k,e);res();}))));});}
-/* packs load one after another, so a later pack (the ComfyUI trial models, ai_*) replaces earlier models of the same name */
-export function loadAll(urls){return READY||(READY=urls.reduce((p,u)=>p.then(()=>loadPack(u).catch(e=>console.warn(e))),Promise.resolve()));}
-export const has=k=>LIB.has(k);
-export const raw=k=>LIB.get(k);
+/* format 2 (pack.py, 2026-12-23): 12-bit positions, zigzag steps, one index stream per triangle corner */
+function unpack2(m){const d=unzlibSync(new Uint8Array(b64(m.d))),n=m.v,q=m.i,t=q/3,pos=new Float32Array(n*3),co=new Float32Array(n*3),ix=new Uint16Array(q);let o=0;
+  for(let c=0;c<3;c++){let v=0;for(let i=0;i<n;i++){const z=d[o+i]|d[o+n+i]<<8;v+=z&1?-((z+1)>>1):z>>1;pos[i*3+c]=m.o[c]+v*m.s;}o+=n*2;}
+  for(let c=0;c<3;c++){let v=0;for(let i=0;i<n;i++){v=(v+d[o+i])&255;co[i*3+c]=GAM[v];}o+=n;}
+  let hw=0;for(let i=0;i<t;i++)for(let k=0;k<3;k++){const a=o+k*t*2+i,z=d[a]|d[a+t]<<8;ix[i*3+k]=hw-z;if(!z)hw++;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(co,3));g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();
+  const me=new THREE.Mesh(g,VC);me.name=m.n;me.castShadow=me.receiveShadow=true;const s=new THREE.Group();s.add(me);return s;}
+/* Packs are split by where they are needed (mkpacks.py). boot3d.js fetches them; a model is only unpacked the first time it is drawn. */
+const IN=new Map(),HAVE=new Set();
+function take(name){if(!IN.has(name)){const p=window.__PK.get(name,true).then(pack=>{if(pack.z){for(const k in pack.m)SRC.set(k,pack.m[k]);return;}const ld=new GLTFLoader();
+    return Promise.all(Object.entries(pack).map(([k,v])=>new Promise(res=>ld.parse(b64(v),'',g=>{const s=g.scene;s.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});LIB.set(k,s);res();},e=>{console.warn('model',k,e);res();}))));}).then(()=>{HAVE.add(name);});
+    IN.set(name,p);p.catch(()=>IN.delete(name));}return IN.get(name);}
+/* need({w,gear,pal,kinds}) resolves when every model that picture uses is here; need() = all of them; ready() answers at once */
+export const need=o=>Promise.all(window.__PK.names(o).map(take));
+export const ready=o=>window.__PK.names(o).every(n=>HAVE.has(n));
+/* the rest, one after another, so the page stays quick */
+export const rest=()=>window.__PK.names().reduce((p,n)=>p.then(()=>take(n).catch(()=>{})),Promise.resolve());
+export const has=k=>LIB.has(k)||SRC.has(k);
+export const raw=k=>{if(SRC.has(k)){const m=SRC.get(k);SRC.delete(k);try{LIB.set(k,m.f===2?unpack2(m):unpack(m));}catch(e){console.warn('model',k,e);}}return LIB.get(k);};
 const col=c=>new THREE.Color(c);
 /* AI models carry their colours per vertex. The same creature in a later level wears that level's palette: the colours are
    turned round the colour wheel by the difference between its first palette and the wanted one (greys are tinted instead).
@@ -40,7 +49,7 @@ function look(mat,from,to,shine){const a={h:0,s:0,l:0},b={h:0,s:0,l:0};let rot=0
   if(uSh>0.5){ float rim=pow(1.0-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.5); totalEmissiveRadiance+=rim*vec3(1.0,0.86,0.5)*(uSh>1.5?0.55:0.28); }`);};
   m.customProgramCacheKey=()=>'look3';LOOK.set(key,m);return m;}
 /* a fresh copy with its own C and D materials */
-export function make(kind,pal,opts){const src=LIB.get(kind);if(!src)return null;const o=src.clone(true);opts=opts||{};
+export function make(kind,pal,opts){const src=raw(kind);if(!src)return null;const o=src.clone(true);opts=opts||{};
   const mats={};o.traverse(m=>{if(!m.isMesh)return;const n=m.material.name;
     if(n==='C'||n==='D'){if(!mats[n]){const mm=m.material.clone();if(pal)mm.color=col(n==='C'?pal[0]:pal[1]);if(opts.gold){mm.color.lerp(col('#ffd447'),0.6);mm.metalness=0.5;mm.roughness=0.3;}mats[n]=mm;}m.material=mats[n];}
     else if(m.material.vertexColors&&(opts.from||opts.shine))m.material=look(m.material,opts.from,pal&&pal[0],opts.shine);

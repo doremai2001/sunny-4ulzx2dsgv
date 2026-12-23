@@ -7,11 +7,11 @@ import {RoomEnvironment} from './RoomEnvironment.js';
 import {RoundedBoxGeometry} from './RoundedBoxGeometry.js';
 import {PaperDoll} from './paper3d.js';
 import {AIHero} from './aihero.js';
-import {loadAll,has as hasModel,make as makeModel,LOOKT} from './models.js';
+import {need,ready,rest,has as hasModel,make as makeModel,LOOKT} from './models.js';
 import {makePet} from './pet3d.js';
 import {aiWeapon,aiShield,aiHat,aiMount} from './gear3d.js';
 let AION=true;try{AION=localStorage.getItem('spellquest.ai')!=='off';}catch(e){}
-export const preload=()=>loadAll(AION?['models.json','models_ai.json','scenery_ai.json']:['models.json']);
+export {need,ready,rest};
 const TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),R=(a,b)=>a+Math.random()*(b-a);
 const ease={inOut:t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2,out:t=>1-Math.pow(1-t,3),in:t=>t*t*t};
 const col=c=>new THREE.Color(c);
@@ -632,7 +632,7 @@ function loop(){if(!V.on)return;V.raf=requestAnimationFrame(loop);const dt=Math.
   /* sun and shadows follow the fighters */
   V.renderer.render(V.scene,V.camera);}
 addEventListener('resize',()=>{if(V&&V.on)setTimeout(resize,50);});
-window.B3D={start,stop,ev,resize,makeHero,makeMonster,makeMount,KIND,THREE,preload};
+window.B3D={start,stop,ev,resize,makeHero,makeMonster,makeMount,KIND,THREE,need};
 export {weapon,shield,headgear,start,stop,ev,makeHero,makeMonster,makeMount,KIND,THREE,toon,mesh,cyl,cone,sph,box,joint,setPose,REST,RIDE,lookUp,envFor};
 
 /* for tests: which fighters are falling, and how */

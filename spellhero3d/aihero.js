@@ -4,7 +4,7 @@
    Each vertex is bound to the nearest bones allowed for its part of the body (head, arm, leg, trunk).
    Same outside shape as PaperDoll: group, ready, height, play(), setBase(), update(t,dt,walking,face,cam). */
 import * as THREE from './three.module.min.js';
-import {raw as rawModel,loadAll} from './models.js';
+import {raw as rawModel,need} from './models.js';
 import {weapon,shield,headgear,makeMount} from './battle3d.js';
 import {dressHero} from './outfit3d.js';
 
@@ -65,7 +65,7 @@ export class AIHero{
     this.rig=new THREE.Group();this.group.add(this.rig);this.mounted=!!this.gear.m;this.height=1.78;this.face=1;this.walkT=0;this.queue=[];
     this.p=full(this.base);this.from=this.p;this.to=this.p;this.k=1;this.dur=.2;this.lift=0;
     const sh=new THREE.Mesh(new THREE.CircleGeometry(0.42,24),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=0.01;sh.scale.set(this.mounted?2.2:1,1,0.6);this.group.add(sh);
-    this.ready=loadAll(['models.json','models_ai.json','scenery_ai.json']).then(()=>{this.build();return this;});}
+    this.ready=need({gear:this.gear}).then(()=>{this.build();return this;});}
   build(){const src=rawModel('hero');if(!src)throw new Error('no AI hero model');let m0=null;src.traverse(o=>{if(o.isMesh&&!m0)m0=o;});
     const geo=m0.geometry.clone();if(!geo.attributes.skinIndex)skin(geo);
     const bones={},list=[];NAMES.forEach(k=>{const b=new THREE.Bone();b.name=k;bones[k]=b;list.push(b);});
