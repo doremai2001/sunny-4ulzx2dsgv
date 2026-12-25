@@ -217,4 +217,13 @@ button.sv:active{transform:translateY(4px);box-shadow:0 2px 0 #0002}.sv.on{backg
 </style></head>
 <body><div id="app"></div>
 <script src="content.js"></script><script src="art.js"></script><script src="game.js"></script>
+<!-- gback：回「小牛遊戲間」選單的返回鍵，只在 github.io 出現。改版重新上傳 index.html 時這段要留著 -->
+<style>.gback{--g:52px;box-sizing:border-box;flex:none;width:var(--g);height:var(--g);border-radius:50%;background:#1b5fc0;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 3px 0 #0004;padding:0;margin:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.gback svg{display:block;width:58%;height:58%;margin:0;filter:none}.gback:active{transform:translateY(2px);box-shadow:none}.gback:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.gback.gf{position:absolute;z-index:9;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
+@media(max-width:600px){#top .gback{--g:42px}}@media(max-width:430px){#top:has(#patrol) h1{font-size:0}}</style>
+<script>(()=>{if(!/\.github\.io$/.test(location.hostname))return;const R=[["#intro", "f"], ["#home>#top", ""], ["#slots>.bar:not(:has(#bk))", ""]];
+const put=()=>R.forEach(([s,f])=>{const p=document.querySelector(s);if(!p||p.querySelector(':scope>.gback'))return;const a=document.createElement('a');a.className='gback'+(f?' gf':'');a.href='https://doremai2001.github.io/sunny-4ulzx2dsgv/games/';a.setAttribute('aria-label','回遊戲選單');a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11.500 5 4.500 12l7 7"/></svg>';a.addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}});p.prepend(a)});
+put();new MutationObserver(put).observe(document.getElementById('app'),{childList:true});})()</script>
+<!-- /gback -->
 </body></html>
