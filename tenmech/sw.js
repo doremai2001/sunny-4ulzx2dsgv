@@ -1,5 +1,5 @@
 /* 十指機甲：第一次開啟就存下遊戲；影片看過一次後也能離線看 */
-const V='tenmech-75159f6c08',M='tenmech-video-d98b5b90',CORE=["./", "manifest.webmanifest", "huninn.woff2", "russo.woff2", "voice.json", "voice-1.mp3", "voice-2.mp3", "sfx.json", "sfx.mp3", "music/home.mp3", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/win.mp3", "icon-180.png", "icon-192.png", "icon-512.png"];
+const V='tenmech-75159f6c08-b1',M='tenmech-video-d98b5b90',CORE=["./", "manifest.webmanifest", "huninn.woff2", "russo.woff2", "voice.json", "voice-1.mp3", "voice-2.mp3", "sfx.json", "sfx.mp3", "music/home.mp3", "music/m1.mp3", "music/m2.mp3", "music/m3.mp3", "music/win.mp3", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('tenmech-')&&n!=V&&n!=M).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 const busy={};
