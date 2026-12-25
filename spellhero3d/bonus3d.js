@@ -97,3 +97,5 @@ function step(dt){const v=V;v.t+=dt;const t=v.t;if(v.cv.parentNode!==v.host)v.ho
   v.r.render(v.scene,v.cam);}
 /* for tests: stop the clock and move it by hand */
 export const _t={stop(){if(V){cancelAnimationFrame(V.raf);V.on=false;}},step(d){if(V){const n=Math.max(1,Math.round(d/.05));for(let i=0;i<n;i++)step(.05);}},get v(){return V;}};
+
+export {tile3,textTex};

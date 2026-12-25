@@ -9,6 +9,7 @@ import {PaperDoll} from './paper3d.js';
 import {AIHero} from './aihero.js';
 import {need,ready,rest,has as hasModel,make as makeModel,LOOKT} from './models.js';
 import {makePet} from './pet3d.js';
+import {KIDS} from './kids3d.js';
 import {aiWeapon,aiShield,aiHat,aiMount} from './gear3d.js';
 let AION=true;try{AION=localStorage.getItem('spellquest.ai')!=='off';}catch(e){}
 export {need,ready,rest};
@@ -375,7 +376,7 @@ const KIND={
 };
 const BUILD={blob:bodyBlob,flyer:bodyFlyer,critter:bodyCritter,stack:bodyStack,flame:bodyFlame,plant:bodyPlant,object:bodyObject,giant:bodyGiant,beast:bodyBeast,cloud:bodyCloud,prism:bodyPrism,mumble:bodyMumble,blank:bodyBlank};
 const ALIAS={slime:'gloop',bat:'flap',shroom:'capp',cairn:'pebb',ghost:'boo',bush:'leafy',crab:'snap',cloud:'puff',flame:'ember',fuzz:'pom',snail:'shelly',puffer:'puffo',block:'blocky',owl:'hoot',worm:'wiggle',book:'pagey',yeti:'chilly',wasp:'buzz',skull:'bones',pumpkin:'pumpk',crystal:'frosty',mole:'digger',hedgehog:'prick',candle:'wick',saucer:'zap'};
-function makeMonster(kind,pal,boss,opts){const k0=kind;kind=ALIAS[kind]||kind;
+function makeMonster(kind,pal,boss,opts){if(!boss&&KIDS[kind])return KIDS[kind]();const k0=kind;kind=ALIAS[kind]||kind;
   /* in the castle levels some creatures have a grown form of their own (gloop_l2: gate guard, gloop_l3: palace servant) */
   const lv=pal&&pal.w,form=(lv===1||lv===2)?kind+'_l'+(lv+1):'';if(form&&hasModel(form)){const g=makeModel(form,null,opts);if(g)return g;}
   const from=!boss&&window.__basePal?window.__basePal(k0):null;opts=Object.assign({from:from&&from[0]},opts);

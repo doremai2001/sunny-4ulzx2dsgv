@@ -384,3 +384,5 @@ Object.assign(SHOT,{
     const k=seg(t,0,4);this.look(.35+Math.sin(t*.25)*.3,lerp(2.6,2.4,k),lerp(11.8,11.0,k)*w,.35,2.0,0);}
 });
 export const SHOTS=Object.keys(SHOT);
+
+export {kindKing,boat3,heart3,note3,bell3,book3,house,picTex};

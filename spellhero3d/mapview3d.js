@@ -1,6 +1,7 @@
 /* 咒語勇者3D — the real overworld map drawn in 3D with a 45° follow camera.
    The 2D map keeps running every rule (walking, monsters, bosses, chests, training halls, surprises);
    this only draws what it holds, 40 map pixels to one 3D unit, and turns taps on the ground into the same walk target. */
+import {RoundedBoxGeometry} from './RoundedBoxGeometry.js';
 import * as THREE from './three.module.min.js';
 import {makePet} from './pet3d.js';
 import {has as hasM,make as makeM} from './models.js';
@@ -55,6 +56,14 @@ class Batch{constructor(){this.m=new Map();}
       if(!this.m.has(k))this.m.set(k,{g,c:cc,list:[]});this.m.get(k).list.push(base.clone().multiply(loc));}}
   build(parent){for(const {g,c,list} of this.m.values()){const im=new THREE.InstancedMesh(G[g](),toon(c),list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=true;im.receiveShadow=true;parent.add(im);}}}
 
+/* the memory stone of a land: a standing stone with a blank tile and three lamps (stars, boss, words) */
+function stone3(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:0x8d8aa5,roughness:.85}),sh=new THREE.Shape();sh.moveTo(-.5,0);sh.bezierCurveTo(-.62,.55,-.5,1.35,0,1.5);sh.bezierCurveTo(.5,1.35,.62,.55,.5,0);sh.closePath();
+  const b=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.34,bevelEnabled:true,bevelSize:.07,bevelThickness:.08,bevelSegments:4}),m);b.position.z=-.17;b.castShadow=b.receiveShadow=true;g.add(b);
+  const tm=new THREE.MeshStandardMaterial({color:0x6f6c88,roughness:.5}),t=new THREE.Mesh(new RoundedBoxGeometry(.36,.4,.1,3,.05),tm);t.position.set(0,1.05,.27);g.add(t);
+  const L=[[-.29,.42,'#ffd447'],[0,.34,'#ff7a59'],[.29,.42,'#4fe0a8']].map(([x,y,c])=>{const q=new THREE.MeshStandardMaterial({color:0x1c1830,roughness:.3}),s=new THREE.Mesh(new THREE.SphereGeometry(.115,16,12),q);s.position.set(x,y,.27);g.add(s);return {m:q,c:new THREE.Color(c)};});
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.75,1.15,40),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:0,depthWrite:false,toneMapped:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;g.add(ring);g.scale.setScalar(1.12);
+  g.userData={sig:'',set(o){const k=(o.l||[]).join()+o.st;if(k===this.sig)return;this.sig=k;const on=!!o.st;m.color.set(on?0xb7a2f2:0x8d8aa5);tm.color.set(on?0xfff3b8:0x6f6c88);tm.emissive.set(on?0xffd447:0);tm.emissiveIntensity=on?.55:0;L.forEach((l,i)=>{const v=(o.l||[])[i]||0;l.m.color.set(0x1c1830).lerp(l.c,v>=1?1:v*.8);l.m.emissive.copy(l.c).multiplyScalar(v>=1?.65:v*.25);});
+    if(this.lab){g.remove(this.lab);this.lab.material.map.dispose();}this.lab=sprite(o.st==='got'?o.gift:o.st==='wake'?'❗':'❔',o.st==='wake'?3:2.2,'bold 84px');g.add(this.lab);},tick(t,st){if(this.lab)this.lab.position.y=2.05+Math.sin(t*(st==='wake'?6:2.2))*.09;ring.material.opacity=st==='wake'?.45+Math.sin(t*5)*.3:st==='got'?.16:0;}};return g;}
 function sprite(text,w,font){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.font=(font||'bold 56px')+' system-ui,sans-serif';x.textAlign='center';x.lineJoin='round';x.lineWidth=14;x.strokeStyle='#2b2135';x.strokeText(text,256,84);x.fillStyle='#fff';x.fillText(text,256,84);
   const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false,transparent:true}));s.scale.set(w||5,(w||5)/4,1);s.renderOrder=10;s.userData.text=text;return s;}
 function setText(s,text){if(s.userData.text===text)return;const n=sprite(text);s.material.map.dispose();s.material.map=n.material.map;s.userData.text=text;}
@@ -90,7 +99,7 @@ export function attach(view,api){
   Object.assign(sun.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:70});sun.shadow.bias=-0.0006;scene.add(sun,sun.target);
   let stat=new THREE.Group();scene.add(stat);const dyn=new THREE.Group();scene.add(dyn);
   let sig='',heroSig='',doll=null,me=new THREE.Group(),face=1,lastX=0,lastY=0;dyn.add(me);
-  let pet=null,petSig='';const monObj=new Map(),lairObj=[],chestObj=[],labels=[];let tentO=null,giftO=null,floatBox=null;
+  let pet=null,petSig='';const monObj=new Map(),lairObj=[],chestObj=[],stoneObj=[],labels=[];let tentO=null,giftO=null,floatBox=null;
   const P=(x,y)=>[x/U,y/U];
   const waves=[];let setting=null,setting0=null;const ZMIN=0.55,ZMAX=2.1;
   function rebuild(){waves.length=0;scene.remove(stat);stat.traverse(o=>{if(o.isInstancedMesh)o.dispose();});stat=new THREE.Group();scene.add(stat);lairObj.length=0;labels.length=0;
@@ -132,6 +141,7 @@ export function attach(view,api){
       if(st.indoor&&SWAP_IN[k]&&hasScenery(SWAP_IN[k])&&sc.add(SWAP_IN[k],p.x/U,p.y/U,k==='stall'?1.15:k==='torchstand'?1.8:k==='crate'?1.3:1.0,r()*TAU,z&&!z.freed))return;
       if(!st.indoor&&SWAP[k]&&hasScenery(SWAP[k])&&sc.add(SWAP[k],p.x/U,p.y/U,(k==='rock'||k==='stump'?0.8:k.includes('bush')?1:3)*(0.85+r()*0.3)*Math.min(1.3,p.s||1),r()*TAU,z&&!z.freed))return;
       avoid.push([p.x/U,p.y/U,1.3*(p.s||1)]);batch.add(partsFor(k,z?z.leafT:0x5fae4f,r),p.x/U,p.y/U,p.s,r()*TAU,z&&!z.freed);});
+    (W.stones||[]).forEach(o=>avoid.push([o.x/U,o.y/U,1.7]));
     grow(W,st,sc,{U,avoid});sc.build(stat);
     batch.build(stat);
     setting=buildSetting(W,stat,{Batch,sprite});
@@ -181,6 +191,7 @@ export function attach(view,api){
     labels.forEach((lb,i)=>{const z=W.zones[i];if(z)setText(lb.s,(z.step?z.step+'. ':'')+z.label);});
     W.chests.forEach((c,i)=>{let o=chestObj[i];if(!o){o=chest();dyn.add(o);chestObj[i]=o;}o.visible=c.alive;o.position.set(c.x/U,0,c.y/U);o.rotation.y=0.5;});
     if(W.tent&&W.tent.alive){if(!tentO){tentO=tent();dyn.add(tentO);}tentO.visible=true;tentO.position.set(W.tent.x/U,0,W.tent.y/U);}else if(tentO)tentO.visible=false;
+    (W.stones||[]).forEach((o,i)=>{let s=stoneObj[i];if(!s){s=stone3();dyn.add(s);stoneObj[i]=s;}s.position.set(o.x/U,0,o.y/U);const far=Math.abs(o.x/U-hx)>24||Math.abs(o.y/U-hz)>24;s.visible=!far;if(far)return;s.userData.set(o);s.userData.tick(t+i,o.st);});
     if(W.gift&&W.gift.alive){if(!giftO){giftO=gift();dyn.add(giftO);}giftO.visible=true;giftO.position.set(W.gift.x/U,Math.abs(Math.sin(t*3))*0.15,W.gift.y/U);giftO.rotation.y=t;}else if(giftO)giftO.visible=false;
     if(setting)setting.update(t,dt);
     waves.forEach(w=>{const k=((t*0.35+w.userData.ph)%1);w.scale.set(w.userData.rx*(0.2+k*0.75),w.userData.ry*(0.2+k*0.75),1);w.material.opacity=0.35*Math.sin(Math.PI*k);});
