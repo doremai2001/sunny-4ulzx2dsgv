@@ -64,6 +64,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3
 
 .hero-svg.pd{overflow:visible}
 #battle #hero.ride{aspect-ratio:680/810}
+#battle .arena:not(.d3):has(#mobs.n2) #hero.ride{height:min(70%,50cqw)}#battle .arena:not(.d3):has(#mobs.n3) #hero.ride{height:min(56%,40cqw)}
+#battle .arena:not(.d3):has(#hero.ride) #mobs{flex:none}
 #mapHero.ride{width:118px;height:140px;margin:-136px 0 0 -59px}
 #mapHero.walk .pl-legN,.ewalk .pl-legN{animation:plstep .38s ease-in-out infinite}
 #mapHero.walk .pl-legF,.ewalk .pl-legF{animation:plstep .38s ease-in-out infinite;animation-delay:-.19s}
@@ -548,6 +550,7 @@ button.dexc{font:inherit;color:inherit;cursor:pointer} .dexc.pal{background:var(
 .mobw.hurt{animation:knock .34s;filter:brightness(1.7)}
 .mobw.dead{transform:rotate(80deg) scale(.6);opacity:.25;pointer-events:none}
 .mhp{position:absolute;left:10%;right:10%;top:-11px;height:10px;background:#0c2a44;border:2px solid var(--ink);border-radius:99px;overflow:hidden}
+.mhn{position:absolute;right:10%;top:-29px;font:800 15px/18px "Baloo 2",system-ui,sans-serif;color:#fff;text-shadow:0 0 3px #14142b,0 1px 2px #14142b,0 0 3px #14142b}
 .mhp i{display:block;height:100%;width:100%;background:var(--hit);transition:width .3s}
 #mobs.n2 .tgt::after,#mobs.n3 .tgt::after{content:"▼";position:absolute;left:50%;top:-31px;transform:translateX(-50%);color:var(--tile);font-size:16px;text-shadow:0 2px 0 var(--ink)}
 .pw{display:flex;gap:7px}
@@ -3587,7 +3590,7 @@ function pickWords(th,isBoss,n){
   /* the boss tests what has been practised least: words never met come first, then the ones with the fewest dots and the fewest training-ground turns;
      well-learned words only fill the gaps when the land has fewer than eight others left */
   if(isBoss){const tr=w=>(S.words[w]&&S.words[w].t)||0;return shuffle(shuffle(all).sort((x,y)=>lvl(x)-lvl(y)||tr(x)-tr(y)||seen(x)-seen(y)).slice(0,8));}
-  const prog=byAge(all.filter(w=>lvl(w)>0&&lvl(w)<4)),news=shuffle(all.filter(w=>lvl(w)===0).slice(0,8)),want=4+(n||1),out=[];
+  const prog=byAge(all.filter(w=>lvl(w)>0&&lvl(w)<4)),news=shuffle(all.filter(w=>lvl(w)===0).slice(0,8)),want=4+(n||1)+Math.round(3*Math.min(1,(levelInfo(S.xp).l-1)/30)),out=[];
   const take=(arr,k)=>{while(k-->0&&arr.length&&out.length<want)out.push(arr.shift());};
   if(prog.length>=10)take(prog,want);
   else{take(prog,3);take(news,2);}
@@ -3596,17 +3599,25 @@ function pickWords(th,isBoss,n){
   return shuffle(out);
 }
 let B=null,battleSeq=0,LOSSES=0;
+/* what one word spelled right first time does on average */
+function punch(st,boss){const a=st.atk;return a*(1+st.crit*st.cdmg/10000+st.cdmg/300)+(palOK()?Math.max(1,a*((st.pf&&st.pf.mul)||0.2)):0)+(boss?Math.ceil(a/2):0);}
+/* long fights show several health bars, one on top of the other, each about four words long: the colour says which one is left */
+const HPC=['var(--hit)','#ff9d2e','#a45be6','#2f9bea'];
+function setBar(fo){const per=fo.max/fo.bars,h=Math.max(0,fo.hp),b=Math.max(1,Math.ceil(h/per-1e-9)),i=fo.fill;
+  if(fo.bar!==b){fo.bar=b;i.style.transition='none';i.style.width='100%';i.style.background=HPC[b-1];i.parentNode.style.background=b>1?HPC[b-2]:'';void i.offsetWidth;i.style.transition='';fo.tag.textContent=b>1?'×'+b:'';}
+  i.style.width=(h-(b-1)*per)/per*100+'%';}
 function startBattle(th,isBoss,src){
   const lead=isBoss?th.boss:(src&&src.kind)||th.mobs[0],n=isBoss?1:clamp((src&&src.n)||1,1,3);
   const pool=pickWords(th,isBoss,n);if(!pool.length){map.busy=false;return;}
   const f=foe(th,isBoss),st=stats();
-  /* monsters grow with the hero: a hero who has levelled up and bought a big sword still needs several words, so every fight stays practice. Gear still counts, at 70%, so a better sword wins a little faster */
-  {const lv=2+Math.floor((st.L-1)/2),eff=lv+0.7*Math.max(0,st.atk-lv),soft=1-0.12*Math.min(2,LOSSES);
-   const want=isBoss?Math.max(eff*12,st.atk*8.5):Math.max(eff*4.5,st.atk*3.6);f.hp=Math.max(f.hp,Math.round(want*soft));}
-  if(isBoss&&isEcho(th)){f.hp=Math.round(f.hp*1.15);f.atk=Math.round(f.atk*1.3);f.coin*=2;f.xp*=2;}
+  /* monsters grow with the hero (2026-12-25): health is counted in words, from everything that adds to a hit (sword, lucky hits, combo, pet, boss speed bonus), so no gear makes a fight one word long.
+     A new hero needs about 4 to 5 good words for a monster and 10 for a boss; from level 30 on about 8 and 16. A slip costs about a twelfth of the hero's health (an eighth from a boss) however strong the armour */
+  const k=Math.min(1,(st.L-1)/30),soft=1-0.12*Math.min(2,LOSSES),one=punch(st,isBoss);
+  f.hp=Math.max(f.hp,Math.round(one*(isBoss?10+6*k:4.5+3.5*k)*soft));f.atk=Math.max(f.atk,st.def+Math.round(st.hp*(isBoss?0.12:0.08)*soft));
+  if(isBoss&&isEcho(th)){f.hp=Math.round(f.hp*1.15);f.atk=st.def+Math.max(1,Math.round((f.atk-st.def)*1.3));f.coin*=2;f.xp*=2;}
   const each=Math.max(2,Math.round(f.hp*[1,0.7,0.55][n-1])),foes=[];
   const gold=!isBoss&&!!(src&&src.gold);
-  for(let i=0;i<n;i++){const hp0=each*(gold&&!i?2:1);foes.push({kind:i?th.mobs[Math.floor(Math.random()*th.mobs.length)]:lead,gold:gold&&!i,hp:hp0,max:hp0,alive:true,el:null,fill:null});}
+  for(let i=0;i<n;i++){const hp0=each*(gold&&!i?2:1);foes.push({kind:i?th.mobs[Math.floor(Math.random()*th.mobs.length)]:lead,gold:gold&&!i,hp:hp0,max:hp0,bars:clamp(Math.round(hp0/one/4),1,4),alive:true,el:null,fill:null});}
   B={id:++battleSeq,th:th,isBoss:isBoss,src:src||null,n:n,foes:foes,ti:0,foe:f,st:st,hmax:st.hp,hh:st.hp,queue:pool,qi:0,combo:0,stars:0,xp:0,miss:0,wr:0,cl:0,hints:0,gold:gold,ups:{},cur:null,busy:false,arm:{double:false,bomb:false},guard:false};
   setTrack(isBoss?(isFin(th.id)?'king':'boss'+(th.w%3+1)):'battle');show('battle');$('#win').hidden=true;$('#lose').hidden=true;
   const ar=document.querySelector('.arena');ar.querySelectorAll('.scene,.fx,#pal').forEach(x=>x.remove());ar.insertAdjacentHTML('afterbegin',sceneSVG(th));B.echo=isBoss&&isEcho(th);if(!freed(th))ar.querySelector('.scene').classList.add(th.w>=3?'misty':'cursed');if(B.echo)ar.querySelector('.scene').classList.add('misty');
@@ -3615,7 +3626,7 @@ function startBattle(th,isBoss,src){
   foes.forEach((fo,i)=>{
     const b=el('button','mobw'+(isBoss?' boss':'')+(fo.gold?' gold':'')+(B.echo?' echo':'')),hp=el('span','mhp'),fill=el('i');b.type='button';b.innerHTML=monSVG(fo.kind,isBoss,th.w,fo.gold);hp.append(fill);b.append(hp);
     b.setAttribute('aria-label','Target '+(isBoss?BOSS:MON)[fo.kind].n);b.onclick=()=>{if(B&&!B.busy&&fo.alive)setTarget(i);};
-    fo.el=b;fo.fill=fill;box.append(b);
+    fo.el=b;fo.fill=fill;fo.tag=el('span','mhn');b.append(fo.tag);setBar(fo);box.append(b);
   });
   $('#hero').className='fighter';$('#hero').style.transform='';$('#bStars').textContent=S.stars;renderHUD();setTarget(0);updateCombo();renderHearts();renderPowers();
   nextQuestion();
@@ -3644,7 +3655,7 @@ function runTo(mover,target,dir){
   mover.style.transform='translate('+dx.toFixed(0)+'px,'+dy.toFixed(0)+'px) rotate('+(dir>0?5:-9)+'deg)';
 }
 function hurtFoe(fo,dmg,txt,cls){
-  fo.hp-=dmg;fo.fill.style.width=Math.max(0,fo.hp/fo.max*100)+'%';fo.el.classList.remove('hurt');void fo.el.offsetWidth;fo.el.classList.add('hurt');floatText(fo.el,txt,cls);
+  fo.hp-=dmg;setBar(fo);fo.el.classList.remove('hurt');void fo.el.offsetWidth;fo.el.classList.add('hurt');floatText(fo.el,txt,cls);
   clearTimeout(fo.ht);fo.ht=setTimeout(()=>fo.el.classList.remove('hurt'),360);
   if(fo.hp<=0&&fo.alive){fo.alive=false;const boss=B&&B.isBoss;setTimeout(()=>{if(!fo.el.isConnected)return;if(boss)bossFall(fo);else{poof(fo.el);fo.el.classList.add('dead');}},300);}
 }
@@ -4189,7 +4200,7 @@ function endEnding(){
    that land's page of the Book of Names flies out of it to the hero. */
 function bossFall(fo){
   const m=fo.el,kind0=fo.kind,kind=BOSS2[kind0]?BOSS2[kind0].fall:kind0,th=B.th,pal=palOf((BOSS[kind0]||BOSS.ogre).p,th.w),c=pal[0],d=pal[1],p=arenaPt(m,0.5,0.45),top=arenaPt(m,0.5,0.08),foot=arenaPt(m,0.5,0.92),R=(a,b)=>a+Math.random()*(b-a);
-  B.fallPt=p;const hp=m.querySelector('.mhp');if(hp)hp.style.visibility='hidden';
+  B.fallPt=p;const hp=m.querySelector('.mhp');if(hp)hp.style.visibility='hidden';const tg=m.querySelector('.mhn');if(tg)tg.textContent='';
   m.classList.remove('hurt');m.classList.add('fall','f-'+kind);
   const part=(cls,x,y,ms,html,v,delay)=>setTimeout(()=>{if(B&&m.isConnected)fxAdd(cls,x,y,ms,html,v);},delay||0);
   const burst=(n,cls,html,o)=>{for(let i=0;i<n;i++){const a=(o.a0||0)+(i/n)*(o.arc||6.28)+R(-0.2,0.2),r=R(o.r0||30,o.r1||70);
