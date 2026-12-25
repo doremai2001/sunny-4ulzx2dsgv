@@ -55,4 +55,5 @@ a .n{justify-content:center;font-size:min(27px,8.5cqw);padding:.46em 0 .4em}
 // 遊戲檔案大，點下去先轉圈，免得以為沒反應
 document.querySelectorAll('a').forEach(a=>a.addEventListener('click',e=>{if(!(e.metaKey||e.ctrlKey||e.shiftKey))a.classList.add('go')}));
 addEventListener('pageshow',()=>document.querySelectorAll('.go').forEach(a=>a.classList.remove('go')));
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
