@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>句無霸</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="句無霸"><meta name="theme-color" content="#8fd3f5">
+<meta name="claude:search" content="An English sentence-building game for children. Words sit on train cars, fossil slabs, a caterpillar, a festival dragon or a rocket; you tap a word to hear it, shoot it into the right space, and finish with the period to send the sentence off. Soft 3D clay pictures of children, a puppy, a cat, a frog and a robot, five starting points from three-word sentences to long ones, scores and streaks. Also called a sentence unscramble or word order game, a little like a marble shooter.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="style.css"></head>
+<body data-skin="train">
+<main id="stage" aria-label="Game">
+  <div id="back" aria-hidden="true"></div>
+  <header id="top">
+    <button id="bHome" class="rnd" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg></button>
+    <button class="rnd mus" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 18V5.5L19.5 3.5V16"/><ellipse cx="6.4" cy="18" rx="2.7" ry="2.2" fill="currentColor"/><ellipse cx="16.9" cy="16" rx="2.7" ry="2.2" fill="currentColor"/><path class="off" d="M3 3 21 21"/></svg></button>
+    <div id="score"><b id="pts">0</b><span id="mul">×1</span></div>
+    <ol id="strip" aria-label="Finished sentences"></ol>
+  </header>
+  <div id="boards"></div>
+  <div id="bed" aria-hidden="true"></div>
+  <div id="layer"></div>
+  <div id="haz" aria-hidden="true"></div>
+  <div id="fx" aria-hidden="true"></div>
+  <p id="msg" role="status"></p>
+</main>
+<section id="home">
+  <div id="hback" aria-hidden="true"></div>
+  <button class="rnd mus" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 18V5.5L19.5 3.5V16"/><ellipse cx="6.4" cy="18" rx="2.7" ry="2.2" fill="currentColor"/><ellipse cx="16.9" cy="16" rx="2.7" ry="2.2" fill="currentColor"/><path class="off" d="M3 3 21 21"/></svg></button>
+  <h1><img src="ui/logo.webp" alt="句無霸"></h1>
+  <div id="skins" role="group" aria-label="What do you want to build?"></div>
+  <ol id="stops"></ol>
+  <button id="bAdult">家長</button>
+</section>
+<section id="over" class="veil" hidden></section>
+<section id="story" class="veil" hidden></section>
+<dialog id="adult"></dialog>
+<p id="load">Loading… <b id="pct">0%</b></p>
+<script src="content.js"></script><script src="scenes.js"></script><script src="game.js"></script>
+<!-- gback：回「小牛遊戲間」選單的返回鍵，只在 github.io 出現。改版重新上傳 index.html 時這段要留著 -->
+<style>.gback{--g:52px;box-sizing:border-box;flex:none;width:var(--g);height:var(--g);border-radius:50%;background:#1b5fc0;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 3px 0 #0004;padding:0;margin:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.gback svg{display:block;width:58%;height:58%;margin:0;filter:none}.gback:active{transform:translateY(2px);box-shadow:none}.gback:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
+.gback.gf{position:absolute;z-index:9;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
+#home>.gback{position:absolute}</style>
+<script>(()=>{if(!/\.github\.io$/.test(location.hostname))return;const R=[["#home", "f"]];
+const put=()=>R.forEach(([s,f])=>{const p=document.querySelector(s);if(!p||p.querySelector(':scope>.gback'))return;const a=document.createElement('a');a.className='gback'+(f?' gf':'');a.href='https://doremai2001.github.io/sunny-4ulzx2dsgv/games/';a.setAttribute('aria-label','回遊戲選單');a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11.500 5 4.500 12l7 7"/></svg>';a.addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}});p.prepend(a)});
+put();})()</script>
+<!-- /gback -->
+<script>if("serviceWorker"in navigator&&location.protocol==="https:"||location.hostname==="localhost")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</body></html>
