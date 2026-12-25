@@ -3,9 +3,9 @@
 <meta name="robots" content="noindex, nofollow">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="句無霸"><meta name="theme-color" content="#8fd3f5">
-<meta name="claude:search" content="An English sentence-building game for children. Words sit on train cars, fossil slabs, a caterpillar, a festival dragon or a rocket; you tap a word to hear it, shoot it into the right space, and finish with the period to send the sentence off. Soft 3D clay pictures of children, a puppy, a cat, a frog and a robot, five starting points from three-word sentences to long ones, scores and streaks. Also called a sentence unscramble or word order game, a little like a marble shooter.">
+<meta name="claude:search" content="An English sentence-building game for children. Words sit on train cars, dinosaur bones, a caterpillar, a festival dragon, a rocket, the floors of a tower, scoops of ice cream or a bamboo; you tap a word to hear it, put it in the right place, and finish with the period to send the sentence off or stand it up. Eight worlds with their own stories and words, six levels from three-word sentences to junior-high grammar, five or ten sentences at a time, soft 3D clay pictures, scores and stars, and a level guide for parents. Also called a sentence unscramble or word order game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="seg.css"><link rel="stylesheet" href="style.css"></head>
 <body data-skin="train">
 <main id="stage" aria-label="Game">
   <div id="back" aria-hidden="true"></div>
@@ -15,6 +15,7 @@
     <div id="score"><b id="pts">0</b><span id="mul">×1</span></div>
     <ol id="strip" aria-label="Finished sentences"></ol>
   </header>
+  <div id="grove" aria-hidden="true"></div>
   <div id="boards"></div>
   <div id="bed" aria-hidden="true"></div>
   <div id="layer"></div>
@@ -27,6 +28,7 @@
   <button class="rnd mus" aria-label="Music" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M9 18V5.5L19.5 3.5V16"/><ellipse cx="6.4" cy="18" rx="2.7" ry="2.2" fill="currentColor"/><ellipse cx="16.9" cy="16" rx="2.7" ry="2.2" fill="currentColor"/><path class="off" d="M3 3 21 21"/></svg></button>
   <h1><img src="ui/logo.webp" alt="句無霸"></h1>
   <div id="skins" role="group" aria-label="What do you want to build?"></div>
+  <div id="pick"><p id="wname"></p><div id="ten" role="group" aria-label="Sentences in one level"></div></div>
   <ol id="stops"></ol>
   <button id="bAdult">家長</button>
 </section>

@@ -117,3 +117,33 @@ dialog{border:0;border-radius:18px;padding:20px 22px;max-width:min(620px,94vw);m
 .mus .off{display:none}.mus[aria-pressed=false]{color:#8a96ad}.mus[aria-pressed=false] svg{stroke:#8a96ad}.mus[aria-pressed=false] .off{display:inline;stroke:#d8392b}
 #home>.mus{position:absolute;right:max(14px,env(safe-area-inset-right,0px));top:calc(12px + var(--st));z-index:2}
 [data-skin=dragon] .car.pun.dot b::before,[data-skin=rocket] .car.pun.dot b::before{left:38.7%}
+
+/* worlds × levels */
+.scene{container-type:size}.scene .sh{position:absolute;left:50%;top:50%;width:max(100cqw,133.34cqh);height:max(100cqh,75cqw);transform:translate(-50%,-50%);background-size:100% 500%;background-repeat:no-repeat}.live .sh{animation:hop .5s ease-in-out 6}@keyframes hop{50%{transform:translate(-50%,-52.5%) scale(1.06)}}
+#skins{flex-wrap:wrap;justify-content:center;max-width:min(1100px,calc(6*(min(15vh,12.4vw,118px) + 18px)))}#skins button{width:clamp(56px,min(15vh,12.4vw),118px)}
+#pick{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 18px;background:#ffffffd9;border-radius:22px;padding:4px 8px 4px 18px}#wname{margin:0;font-size:18px;line-height:1.3}#wname b{font-size:23px;font-weight:800;margin-right:4px}
+#ten{display:flex;align-items:center;gap:4px;font-size:16px}#ten button{min-width:48px;height:44px;border-radius:14px;background:transparent;font-size:21px;font-weight:800;color:#51607f}#ten button[aria-pressed=true]{background:var(--gold);color:var(--ink)}#ten span{padding:0 8px 0 2px}
+#stops button{width:clamp(128px,14.6vw,176px)}#stops .gr{color:#33415f;font-size:14.5px;line-height:1.3;padding:1px 0 3px}#stops .bs{font-size:13px}
+#strip.ten li{flex-basis:60px}
+.go b{font-weight:800;font-size:30px;line-height:1}.go:has(b){grid-auto-flow:column;gap:2px;padding:0 14px}.go:has(b) svg{width:36px}.go.same{background:var(--gold);box-shadow:0 7px 0 #c98a00;color:var(--ink)}.go.same:active{box-shadow:0 2px 0 #c98a00}.go.same img{height:58px;max-width:78px;object-fit:contain}
+#sfoot{flex-wrap:wrap;padding:0 12px;gap:14px 22px}
+#lvs{display:grid;gap:8px}#lvs section{background:#eef3fa;border-radius:12px;padding:8px 12px}#lvs h4{margin:0;font-size:16.5px;display:flex;align-items:center;gap:8px}#lvs h4 b{background:var(--gold);border-radius:8px;min-width:28px;text-align:center}#lvs h4 i{font-style:normal;margin-left:auto;font-weight:400;color:#33415f}#lvs p{margin:2px 0 0;line-height:1.45}#lvs .ex{font-family:Andika,sans-serif;color:#2457a5}#lvs .rt{font-size:14px;color:#33415f}.nt{margin:6px 0 0;font-size:14px;color:#51607f}
+/* tower, ice cream, bamboo: pieces come from variables set for the world */
+.gen .car{background-image:var(--dl),var(--dr),var(--dm);background-size:auto 100%,auto 100%,calc(100% - 1.9em) 100%}.gen .car.w{background-image:var(--wl),var(--wr),var(--wm)}.gen .car.t{background-image:var(--tl),var(--tr),var(--tm)}.gen .car.p{background-image:var(--pl),var(--pr),var(--pm)}
+.gen .car.pun{background-image:var(--xx);background-size:100% 100%;color:var(--ink);text-shadow:none}.gen .car.pun:not(.dot) b{transform:translateX(-11.3%)}.gen .car.pun.dot b::before{left:38.7%}.gen .car.hole{background:#ffffff73}
+[data-skin=bamboo] .car{background-image:var(--tl),var(--tr),var(--tm)}[data-skin=bamboo] .car.d{background-image:var(--dl),var(--dr),var(--dm)}[data-skin=tower] .car{line-height:1.96em}[data-skin=ice] .car,[data-skin=bamboo] .car{line-height:2em}
+[data-skin=tower] #back,[data-skin=tower] #hback{background:#8fd3f5 url(ui/bg_city.webp) 50% 40%/cover}[data-skin=ice] #back,[data-skin=ice] #hback{background:#ffd9e6 url(ui/bg_sweet.webp) 50% 40%/cover}[data-skin=bamboo] #back,[data-skin=bamboo] #hback{background:#a9dfc0 url(ui/bg_zoo.webp) 50% 40%/cover}
+#grove{position:absolute;inset:0;z-index:1;pointer-events:none}#grove.low{z-index:4}.stand{position:absolute;left:0;top:0;transform-origin:0 100%;margin-top:0}.stand .car{animation:none!important}
+.spk{position:absolute;border-radius:50%;animation:spk .9s cubic-bezier(.1,.7,.4,1) forwards}@keyframes spk{to{transform:translate(var(--x),calc(var(--y) + 24px)) scale(.3);opacity:0}}
+.chain{position:absolute;top:0;width:10px;margin-left:-5px;background:repeating-linear-gradient(#8d97a8 0 9px,#5f697b 9px 12px);border-radius:5px;transform-origin:50% 0}
+.hz.ball_w{transform-origin:50% -120%;animation:sway 3.4s ease-in-out infinite}@keyframes sway{50%{transform:rotate(-2.5deg)}}.hz.ball_w.swing{animation:swing 1.3s cubic-bezier(.5,0,.4,1)}@keyframes swing{25%{transform:rotate(14deg)}48%{transform:rotate(-26deg)}}.hz.sun_h{animation:spin2 9s ease-in-out infinite}@keyframes spin2{50%{transform:rotate(9deg) scale(1.04)}}.hz.sun_h.eat{animation:gulp .6s 4}
+@media(max-width:640px){#skins{gap:7px;width:100%;max-width:none}#skins button{width:min(21.5vw,96px)}#stops button{width:min(44vw,170px)}#strip.ten li{flex-basis:32px}#sfoot{gap:10px 14px}.go{min-width:74px;height:72px}#sfoot .stars img{width:34px;height:34px}}
+@media(max-height:460px){#skins{flex-wrap:nowrap}#skins{max-width:none}#skins button{width:min(66px,6.6vw);border-width:3px;border-radius:12px;padding:2px}#stops button{width:15vw}#stops .gr{font-size:12.5px}#pick{padding-block:0}#ten button{height:38px}.go.same img{height:42px}}
+
+/* rice bowls, candy stick, suitcases, film */
+[data-skin=rice] #back,[data-skin=rice] #hback{background:#f2c88a url(ui/bg_rest.webp) 50% 40%/cover}[data-skin=candy] #back,[data-skin=candy] #hback{background:#4a3a72 url(ui/bg_night.webp) 50% 40%/cover}[data-skin=air] #back,[data-skin=air] #hback{background:#cfeaf8 url(ui/bg_air.webp) 50% 40%/cover}[data-skin=film] #back,[data-skin=film] #hback{background:#2a1c40 url(ui/bg_cine.webp) 50% 40%/cover}
+[data-skin=rice] .car,[data-skin=candy] .car{line-height:2em}[data-skin=air] .car,[data-skin=film] .car{line-height:2.02em}
+.jet{position:absolute;left:0;top:0}.eat2{z-index:5}.eat2 img:first-child{animation-duration:.24s}.eat2 .b{animation-duration:.24s}
+.hz.swat{animation:swat .5s 2}@keyframes swat{50%{transform:translateX(34%) rotate(10deg)}}.hz.snip{animation:snip .2s 6}@keyframes snip{50%{transform:translateX(26%) scale(1.02,.82)}}
+@media(orientation:portrait) and (min-width:641px){#skins{max-width:none}#skins button{width:14vw;max-width:140px}#stops{gap:18px}#stops button{width:min(28vw,270px)}#stops .gr{font-size:17px}h1 img{width:min(60vw,560px)}}
+[data-skin=rice] .car:not(.pun){text-indent:-.35em}[data-skin=candy] .car:not(.pun){text-indent:.2em}
