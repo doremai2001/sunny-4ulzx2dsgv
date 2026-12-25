@@ -115,9 +115,10 @@ const mid = '50% 50%', X = c => Math.max(0, Math.min(7, Math.floor((c.x - c.b.x)
 const spin = (el, ms = 900, o = mid) => shake(el, [T(0, 0), T(0, 0, 360)], ms, o), grow = (el, k = 2, ms = 1100) => shake(el, [T(0, 0), { ...T(0, 0, 0, k), offset: .4 }, { ...T(0, 0, 6, k), offset: .6 }, T(0, 0)], ms)
 // 窗戶：點一下開燈、再點關燈；裡面的影子每個場景不同
 function lamp(c, id, s = .72, extra) {
-  tone(900, 700, .06, 'square', .08); const o = c.el.querySelector('.on'); if (o) return o.remove()
+  tone(900, 700, .06, 'square', .08); const o = c.el.querySelector('.on'); if (o) { const ob = c.el.obj3; if (ob) ob.obj.traverse(m => { if (m.userData.m0) m.material = m.userData.m0 }); return o.remove() }
   const q = core(c.el).getBBox(), g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), z = Math.min(q.width, 60) / 70
-  g.setAttribute('class', 'on'); g.innerHTML = `<rect x="${q.x + q.width / 2 - 27 * z}" y="${q.y + q.height / 2 - 27 * z}" width="${54 * z}" height="${54 * z}" rx="${8 * z}" fill="#FFD368"></rect><g transform="translate(${q.x + q.width / 2} ${q.y + q.height / 2 + 2}) scale(${z * s})">${id ? `<use href="#sp-${id}"></use>` : ''}</g>`
+  g.setAttribute('class', 'on'); const ob = c.el.obj3; if (ob) ob.obj.traverse(m => { if (m.userData.pane) { m.userData.m0 = m.userData.m0 || m.material; m.material = o ? m.userData.m0 : mat('#FFE9A8', 'spark') } })
+  g.innerHTML = `<rect x="${q.x + q.width / 2 - 27 * z}" y="${q.y + q.height / 2 - 27 * z}" width="${54 * z}" height="${54 * z}" rx="${8 * z}" fill="#FFD368" opacity=".85"></rect><g transform="translate(${q.x + q.width / 2} ${q.y + q.height / 2 + 2}) scale(${z * s})">${id ? `<use href="#sp-${id}"></use>` : ''}</g>`
   c.el.append(g); id && note_(id); extra && extra(g)
 }
 
@@ -285,7 +286,7 @@ stage.addEventListener('click', e => {
   const s = stage.getBoundingClientRect(), x = (e.clientX - s.left) / k, y = (e.clientY - s.top) / k
   const who = e.target.closest('[data-name]')
   if (who && !Toy.eggs && story) return
-  if (who) { boing(); return calm.matches || who.animate([{ transform: 'none' }, { transform: 'translateY(-26px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }) }
+  if (who) { boing(); return who.animate([{ transform: 'none' }, { transform: 'translateY(-26px)' }, { transform: 'none' }], { duration: 380, easing: 'ease-out' }) }
   if (!Toy.eggs) return
   const el = top(e.target); if (!el || fx.childElementCount > 80) return
   const o = el.dataset.o, big = /sky|ground|mtn|river|wall|floor/.test(o), key = big ? o : el, n = (taps.get(key) || 0) + 1
@@ -297,10 +298,8 @@ const score = () => { $('got').textContent = `發現 ${found.size}／${kinds.siz
 // ---------- 場景 ----------
 function fit() {
   if (!cur) return
-  const h = view.clientHeight, w = view.clientWidth - (story ? 0 : 16), all = Math.min(w / cur.w, h / 900)
-  k = Math.max(all, Math.min(h, 560) / 900 * (!story && innerWidth < 700 && innerHeight > innerWidth ? 1 : 0))
-  box.style.width = cur.w * k + 'px'; box.style.height = 900 * k + 'px'; stage.style.width = cur.w + 'px'; stage.style.transform = `scale(${k})`
-  view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2; dots()
+  const h = view.clientHeight, w = view.clientWidth; k = Math.min(w / cur.w, h / 900); box.style.width = cur.w * k + 'px'; box.style.height = 900 * k + 'px'; stage.style.width = cur.w + 'px'; stage.style.transform = `scale(${k})`
+  const a = box.getBoundingClientRect(), v = view.getBoundingClientRect(); HD.mx = Math.max(0, (w / k - cur.w) / 2); HD.box = { x: a.x - v.x, y: a.y - v.y, k }; box.style.setProperty('--gy', (innerWidth <= 600 && h > w ? 0 : Math.min(110, a.y - v.y)) + 'px'); box.style.setProperty('--gx', Math.max(0, a.x - v.x) + 'px'); reso(); dots()
 }
 function dots() {
   stage.querySelectorAll('.dot').forEach(d => d.remove()); if (!hints) return
@@ -319,42 +318,29 @@ function spot(el) {                                    // 找一個真的點得�
   }
   return best
 }
-// 3D 圖層全部載好才換上去；沒載到就留著 2D 圖
-const pack = {}
-const load = id => pack[id] = pack[id] || fetch(`art_${id}.json`).then(r => r.json()).catch(e => { delete pack[id]; throw e })
 let solid = Promise.resolve()
-function solidify() { solid = solidify_() }
-function solidify_() {
-  const me = cur; stage.classList.remove('solid')
-  const clean = story && me.n3
-  return Promise.all([load(me.id), clean ? load(me.id + 'n') : null]).then(async ([p, c]) => {   // 故事用沒有人影的地面
-    if (cur !== me) return
-    const L = [...stage.querySelectorAll('.r[data-src]')]; L.forEach(i => { const n = i.dataset.src, q = c && c[n]; if (q) ['x', 'y', 'width', 'height'].forEach((a, j) => i.setAttribute(a, clean[n][j])); i.setAttribute(i.localName === 'img' ? 'src' : 'href', 'data:image/webp;base64,' + (q || p[n])) })
-    await Promise.all(L.map(i => i.decode ? i.decode().catch(() => {}) : 0))
-    if (cur !== me || !L[0] || !L[0].isConnected) return
-    stage.classList.add('solid'); const nx = scenes[scenes.indexOf(me) + 1]; if (nx && !story) load(nx.id).catch(() => {})
-  }).catch(() => {})
-}
 let story = false
 function open(id, st = false) {
   story = st
   cur = scenes.find(s => s.id === id) || scenes[0]
-  stage.innerHTML = cur.h + `<svg id="fx" width="${cur.w}" height="900" viewBox="0 0 ${cur.w} 900" aria-hidden="true"></svg>`
-  ;[...stage.children].forEach((c, i) => { c.style.zIndex = (i + 1) * 10; c.dataset.i = i; if (story && c.dataset.name) c.remove() })
-  $('fx').style.zIndex = 540; solidify(); fx = $('fx'); taps = new Map(); found = new Set(); kinds = new Set([...stage.querySelectorAll('[data-o]')].filter(e => top(e) === e).map(e => e.dataset.o)); ['broken', ...cur.skip || []].forEach(o => kinds.delete(o))
+  stage.innerHTML = `<svg id="hits" width="${cur.w}" height="900" style="position:absolute;left:0;top:0;z-index:1" aria-hidden="true"></svg><svg id="fx" width="${cur.w}" height="900" viewBox="0 0 ${cur.w} 900" style="z-index:540" aria-hidden="true"></svg>`
+  fx = $('fx'); taps = new Map(); found = new Set(); fit(); build3d(id); if (story) for (const n in W3.layers) W3.layers[n].visible = !/^(1|8)$/.test(n) || id === 's7'; proxies()
+  kinds = new Set([...stage.querySelectorAll('[data-o]')].map(e => e.dataset.o).filter(o => o !== 'broken' && (FX[id] || {})[o]))
+  solid = story ? Promise.resolve() : freeCast(id).then(() => { if (cur.id === id && !story) { proxies(); kinds = new Set([...stage.querySelectorAll('[data-o]')].map(e => e.dataset.o).filter(o => o !== 'broken' && (FX[id] || {})[o])); score(); dots() } })
   const i = scenes.indexOf(cur); $('name').textContent = (i && i < 9 ? i + '　' : '') + cur.n
-  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.id === cur.id)); score(); fit()
+  document.querySelectorAll('#nav button').forEach(b => b.setAttribute('aria-current', b.dataset.id === cur.id)); score()
 }
-$('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { open(b.dataset.id); b.scrollIntoView({ inline: 'center', block: 'nearest' }) } })
 $('hint').addEventListener('click', () => { hints = !hints; $('hint').setAttribute('aria-pressed', hints); dots() })
 $('mute').addEventListener('click', () => { sound = !sound; $('mute').setAttribute('aria-pressed', sound) }); $('mute2').addEventListener('click', () => { $('mute').click(); $('mute2').classList.toggle('offf', !sound) })
 addEventListener('resize', () => cur && fit())
-let later; view.addEventListener('scroll', () => { clearTimeout(later); later = setTimeout(dots, 180) })
-Promise.all(['scenes.json', 'sprites.json'].map(f => fetch(f).then(r => r.json()))).then(([d, q]) => {
-  scenes = d; $('sprites').innerHTML = q.map(e => `<symbol id="sp-${e.id}" overflow="visible">${e.svg}</symbol>`).join('')
-  $('nav').innerHTML = d.map((s, i) => `<button data-id="${s.id}" aria-label="${s.n}">${i === 0 ? '全景' : i === 9 ? '燈節' : i}</button>`).join('')
+const NM = { map: '村子全景', s1: '橋', s2: '紅風箏', s3: '南瓜約定', s4: '破窗戶', s5: '積木塔', s6: '看戲台', s7: '大熊的抱抱', s8: '新鄰居', end: '燈節' }
+scenes = Object.entries(NM).map(([id, n]) => ({ id, n, w: id === 'map' || id === 'end' ? 1600 : 1200 }))
+const J = f => fetch(f).then(r => { if (!r.ok) throw Error(f); return r })
+Promise.all([J('sprites.json').then(r => r.json()), J('kit.json').then(r => r.json()), J('poses.json').then(r => r.json()), J('props.json').then(r => r.json()), J('thumbs.json').then(r => r.json())]).then(([q, kt, p, pr, th]) => {
+  KIT = { j: kt.j, b: unb64(kt.bin) }; POSES = p; PROP = pr; THUMB = th; boot3(); $('sprites').innerHTML = q.map(e => `<symbol id="sp-${e.id}" overflow="visible">${e.svg}</symbol>`).join('')
+  $('nav').innerHTML = scenes.map((s, i) => `<button data-id="${s.id}" aria-label="${s.n}">${i === 0 ? '全景' : i === 9 ? '燈節' : i}</button>`).join('')
   Toy.boot = true; dispatchEvent(new Event('toy'))
-}).catch(() => { $('name').textContent = '畫面沒有載入，請重新整理。' })
+}).catch(e => { console.error(e); $('load').classList.add('on'); $('load').textContent = '畫面沒有載入，請重新整理。' })
 window.__toy = { spot, top, FX, get stage() { return stage }, open }
 window.Toy = { eggs: true, open, fit, ctx, tone, noise, note, pop, boing, tada, low, rustle, splash, Z, ready: () => solid, get stage() { return stage }, get k() { return k }, get sound() { return sound }, set sound(v) { sound = v }, get data() { return scenes }, boot: null }
 }

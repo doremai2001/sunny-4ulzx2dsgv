@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<title>誰說了算？</title>
+<title>誰說了算HD</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>@font-face{font-family:Huninn;src:url(font.woff2) format("woff2");font-display:swap}</style>
 <meta name="robots" content="noindex,nofollow"><link rel="icon" href="icon-180.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#7dc36e"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -126,6 +126,22 @@ dialog::backdrop{background:#0008}.pg{padding:22px 26px 30px;font-size:17px;line
 @media(prefers-reduced-motion:reduce){.act .bob,.act.talk .bob,.badge.now,.bar .nx,.grab.prop,.card,.spot.glow,.card.glow{animation:none}}
 @media(orientation:portrait) and (max-width:600px){#box{overflow:visible}#stage{border-radius:18px;overflow:hidden}.tool{width:48px;height:48px;top:calc(100% + 12px)!important}#ff{right:116px}#again{right:64px}}
 @media(max-height:430px){.tool{width:44px;height:44px}#again{right:62px}#ff{right:112px}#free{left:92px}}
+/* HD：整個畫面都是即時 3D，故事的按鈕疊在上面 */
+#view{position:relative;overflow:hidden!important;padding:0!important}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#box{background:none;overflow:visible!important;border-radius:0}#stage{overflow:visible!important;border-radius:0!important}
+#veil{position:absolute;inset:0;background:#0B1230;opacity:0;pointer-events:none;transition:opacity .4s linear}
+#stage svg#hits{pointer-events:none}#stage #hits .hit{pointer-events:auto}#hits [data-o]{pointer-events:none!important}
+.prop,.act{filter:none!important}.prop{animation:none!important}
+.act{pointer-events:none}body.free .act{pointer-events:auto;cursor:pointer}
+.lampo{box-shadow:0 0 0 3000px #141E50e6}
+.logo i{font-style:normal;font-size:44px;line-height:1;align-self:center;margin-left:10px;padding:8px 14px 6px;border-radius:16px;background:var(--pop);color:#fff;border:6px solid #FFF6D8;transform:rotate(7deg)}
+.vh img{width:100%!important;left:0!important;top:0!important}.vh.kid img{width:auto!important;left:22%!important;top:5%!important}
+#home,#par{left:calc(12px - var(--gx,0px))}#mute2{right:calc(12px - var(--gx,0px))}#again{right:calc(78px - var(--gx,0px))}#ff{right:calc(144px - var(--gx,0px))}#free{left:calc(112px - var(--gx,0px))}
+#cap{bottom:calc(12px - var(--gy,0px))}#home,#mute2,#again,#ff,.tool.wide{top:calc(12px - var(--gy,0px))}
+#load{position:fixed;inset:0;z-index:30}
+body.free #box{margin:auto}
+@media(orientation:portrait) and (max-width:600px){body.play #box,body.home #box{margin-top:auto;margin-bottom:auto}}
 </style>
 </head>
 <body class="home">
@@ -136,7 +152,7 @@ dialog::backdrop{background:#0008}.pg{padding:22px 26px 30px;font-size:17px;line
 <button id="hint" aria-pressed="false">提示</button>
 <button id="mute" aria-pressed="true">聲音</button>
 </header>
-<main id="view"><div id="box"><div id="stage"></div>
+<main id="view"><canvas id="cv" aria-hidden="true"></canvas><div id="veil"></div><div id="box"><div id="stage"></div>
 <div id="cap" aria-live="polite"></div>
 <button class="tool p" id="home" aria-label="回村子"><svg viewBox="0 0 40 40"><path d="M5 20 L20 6 L35 20 M10 17 V34 H30 V17" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 <button class="tool p" id="ff" aria-label="跳過這一句"><svg viewBox="0 0 40 40"><path d="M6 8 L20 20 L6 32 Z M21 8 L35 20 L21 32 Z" fill="currentColor"/></svg></button>
@@ -144,22 +160,22 @@ dialog::backdrop{background:#0008}.pg{padding:22px 26px 30px;font-size:17px;line
 <button class="tool p h" id="mute2" aria-label="聲音開關"><svg viewBox="0 0 40 40"><path d="M5 15 H12 L21 7 V33 L12 25 H5 Z" fill="currentColor"/><path d="M27 13 Q32 20 27 27 M32 8 Q40 20 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>
 <button class="tool h wide" id="par">家長</button>
 <button class="tool h wide" id="free">點點看</button>
-<div id="load">故事準備中……</div>
+<div id="load" class="on">故事準備中……</div>
 </div></main>
 <nav id="nav" aria-label="換場景"></nav>
 <dialog id="parents" aria-label="家長專區"><div class="ph"><h2>家長專區</h2><button id="pclose">關閉</button></div><div class="pg">
-<div class="set"><label><input type="checkbox" id="unlock">開放全部章節</label><button id="reset">清除進度</button></div>
+<div class="set"><label><input type="checkbox" id="unlock">開放全部章節</label><button id="reset">清除進度</button></div><p id="pfps"></p>
 <p>每章約 5 分鐘。選錯不會扣分，故事會演出結果，再請孩子試一次。玩完可以用下面的問題聊一聊。</p>
 <h3>第 1 章　橋</h3><p>規則會限制自由，所以要有理由，也要剛好就好。憲法第 23 條允許用法律限制自由，但必須是為了保護他人、避免危難、維持秩序或增進公共利益，而且有必要。</p><p class="q">問孩子：「如果馬路上沒有紅綠燈，會怎麼樣？」</p><h3>第 2 章　紅風箏</h3><p>撿到東西，要儘快通知失主，或報告警察、自治機關並把東西交出去；在學校等公共場所撿到，也可以交給管理的人（民法第 803 條）。通知或最後招領滿六個月沒人認領，撿到的人才取得所有權（民法第 807 條）。</p><p class="q">問孩子：「你在教室撿到一枝很漂亮的鉛筆，可以怎麼做？」</p><h3>第 3 章　南瓜約定</h3><p>這章談約定，也就是契約。不過未滿七歲的孩子沒有行為能力，自己做的約定在法律上無效（民法第 13、75 條），要由爸媽代為處理（民法第 76 條）。所以故事教的是守信，沒有說「法律規定你一定要換」。</p><p class="q">問孩子：「你跟同學說好要交換玩具，回家後捨不得了，可以怎麼說？」</p><h3>第 4 章　破窗戶</h3><p>孩子弄壞別人的東西，若當時沒有識別能力，由法定代理人負賠償責任；若有識別能力，兩者連帶負責。法定代理人的監督沒有疏懈時，可以免責（民法第 187 條）。孩子要學的是說出來和補救，錢的事由大人處理。</p><p class="q">問孩子：「如果你不小心弄壞我的東西，你希望我先說什麼？」</p><h3>第 5 章　積木塔</h3><p>犯罪事實要靠證據認定，沒有證據就不能認定（刑事訴訟法第 154 條）。給孩子的版本是：難過是真的，但難過不能證明是誰做的。</p><p class="q">問孩子：「有沒有人怪過你，可是其實不是你做的？那時候你希望別人怎麼做？」</p><h3>第 6 章　看戲台</h3><p>憲法第 7 條保障平等。司法院釋字第 485 號說明，平等不是絕對、機械的一樣，而是實質平等，可以依實際差異做合理的區別。</p><p class="q">問孩子：「弟弟妹妹走得慢，大人牽他、沒有牽你，這樣公平嗎？為什麼？」</p><h3>第 7 章　大熊的抱抱</h3><p><b>建議一起玩這一章。</b>兒童權利公約第 16 條保護兒童的隱私，第 19 條要求國家防止兒童受到身心傷害和虐待，第 34 條保護兒童免受性剝削和性侵害。</p><p>請您補上一句：遊戲沒有演到身體的隱私部位。可以跟孩子說：「泳衣遮住的地方，別人不可以看，也不可以摸。醫生要檢查時，爸爸或媽媽會在旁邊。」</p><p>孩子真的說出來時：先說「謝謝你告訴我，這不是你的錯」，保持平靜，不要一直追問細節。需要協助可以打 113 保護專線，全年 24 小時。</p><p class="q">問孩子：「如果有人叫你不要告訴爸爸媽媽，你可以去找誰說？」（陪他數出三個大人）</p><h3>第 8 章　新鄰居</h3><p>多數決不是唯一的標準，少數人的處境也要被聽見。兒童權利公約第 12 條保障兒童對自己的事表達意見，並且受到適當重視；憲法第 7 條的平等，也要看規則對不同的人造成什麼影響。</p><p class="q">問孩子：「我們家有哪一條規則，你覺得可以改？說說看你的理由。」（真的聽，並且真的討論）</p>
 <h3>說明</h3><p>法條在 2026 年 12 月 25 日核對，僅供親子討論參考，不是法律意見。</p>
 </div></dialog>
 <svg id="sprites" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
-<script src="app.js"></script><script src="story.js"></script><script src="chapters.js"></script><script src="main.js"></script>
+<script src="lib.js"></script><script src="kit.js"></script><script src="cast3d.js"></script><script src="world.js"></script><script src="scenes3d.js"></script><script src="story.js"></script><script src="stage3d.js"></script><script src="chapters.js"></script><script src="app.js"></script><script src="main.js"></script>
 <!-- gback：回「小牛遊戲間」選單的返回鍵，只在 github.io 出現。改版重新上傳 index.html 時這段要留著 -->
 <style>.gback{--g:52px;box-sizing:border-box;flex:none;width:var(--g);height:var(--g);border-radius:50%;background:#1b5fc0;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 3px 0 #0004;padding:0;margin:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .gback svg{display:block;width:58%;height:58%;margin:0;filter:none}.gback:active{transform:translateY(2px);box-shadow:none}.gback:focus-visible{outline:4px solid #ffd23f;outline-offset:2px}
 .gback.gf{position:absolute;z-index:9;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top))}
-#box>.gback{position:absolute;display:none;--g:56px;top:12px;left:12px}.home #box>.gback{display:grid}#box:has(.gback) #par{left:80px}#box:has(.gback) #free{left:172px}@media(orientation:portrait) and (max-width:600px){#box>.gback{--g:48px;top:calc(100% + 12px)}}@media(max-height:430px){#box>.gback{--g:44px}#box:has(.gback) #par{left:64px}#box:has(.gback) #free{left:144px}#box:has(.gback) .logo{left:110px}}</style>
+#box>.gback{position:absolute;display:none;--g:56px;top:calc(12px - var(--gy,0px));left:calc(12px - var(--gx,0px))}.home #box>.gback{display:grid}#box:has(.gback) #par{left:calc(80px - var(--gx,0px))}#box:has(.gback) #free{left:calc(172px - var(--gx,0px))}@media(orientation:portrait) and (max-width:600px){#box>.gback{--g:48px;top:calc(100% + 12px)}}@media(max-height:430px){#box>.gback{--g:44px}#box:has(.gback) #par{left:calc(64px - var(--gx,0px))}#box:has(.gback) #free{left:calc(144px - var(--gx,0px))}#box:has(.gback) .logo{left:110px}}</style>
 <script>(()=>{if(!/\.github\.io$/.test(location.hostname))return;const R=[["#box", "f"]];
 const put=()=>R.forEach(([s,f])=>{const p=document.querySelector(s);if(!p||p.querySelector(':scope>.gback'))return;const a=document.createElement('a');a.className='gback'+(f?' gf':'');a.href='https://doremai2001.github.io/sunny-4ulzx2dsgv/games/';a.setAttribute('aria-label','回遊戲選單');a.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11.500 5 4.500 12l7 7"/></svg>';a.addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}});p.prepend(a)});
 put();})()</script>
