@@ -2,10 +2,10 @@
 // 小牛便利商店 v2：店面、選級、經營（進貨、賣東西、定價、擴店）、家長頁、開機。接在 game2.js 後面
 // ---------- 圖示 ----------
 const img=(n,c="si")=>`<img class="${c}" src="img/${n}.webp" alt="" draggable="false">`;
-const SI={clock:icon("alarm","si"),cal:icon("calendar","si"),cash:img("reg"),len:icon("ruler","si"),phone:icon("phone","si"),frac:icon("cake","si"),think:icon("bulb","si"),stat:icon("barchart","si"),scale:img("o_scale"),cup:cupSVG(600,"#8fd3f5").replace('class="cup"','class="cup si"'),mgr:icon("clip","si"),deco:icon("paint","si"),truck:img("o_truck"),
+const SI={clock:icon("alarm","si"),cal:icon("calendar","si"),cash:img("reg"),len:icon("ruler","si"),phone:icon("phone","si"),frac:icon("cake","si"),think:icon("bulb","si"),stat:icon("barchart","si"),scale:img("o_scale"),cup:cupSVG(600,"#8fd3f5").replace('class="cup"','class="cup si"'),friend:icon("heart","si"),mgr:icon("clip","si"),deco:icon("paint","si"),truck:img("o_truck"),
  shelf:`<svg class="si" viewBox="0 0 100 100"><ellipse cx="50" cy="92" rx="40" ry="5" fill="#0002"/><rect x="50" y="10" width="40" height="40" rx="7" fill="#58b7e8"/><rect x="50" y="10" width="40" height="40" rx="7" fill="url(#shd)"/><circle cx="30" cy="36" r="24" fill="#ff8fb0"/><circle cx="30" cy="36" r="24" fill="url(#shd)"/><path d="M52 90L72 50Q75 45 78 50L98 90z" fill="#ffc83d" stroke="#ffc83d" stroke-width="4" stroke-linejoin="round"/><path d="M10 88H44V62H10z" fill="#6fc05a" stroke="#6fc05a" stroke-width="6" stroke-linejoin="round"/><path d="M12 64H42" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="27" r="6" fill="#fff" opacity=".5"/></svg>`};
 const decoPic=k=>img("d_"+k,"dp");
-const avail=()=>Object.keys(C.prod).filter(p=>C.prod[p].tier<=S.tier),price=p=>C.prod[p].p[S.price[p]??1],stockAll=()=>avail().reduce((a,p)=>a+(S.stock[p]||0),0);
+const avail=()=>Object.keys(C.prod).filter(p=>C.prod[p].tier<=S.tier),price=p=>Math.max(1,C.prod[p].p[S.price[p]??1]-(EV==="sale"?2:0)),stockAll=()=>avail().reduce((a,p)=>a+(S.stock[p]||0),0);
 const tod=()=>{const h=new Date().getHours();return h<11?"am":h<16?"noon":h<18?"pm":"eve"};
 const unlock=()=>{audio();play("home");load("v/common.mp3");load("v/num.mp3")};
 
@@ -39,12 +39,12 @@ function intro(){home();const o=el(`<div id="intro"><svg class="aw" viewBox="0 0
  $("#go").onclick=async()=>{unlock();chime();o.remove();if(!S.seen.hi){S.seen.hi=1;save();say("s_hello","s_hello2")}else say("s_back")}}
 const lvBadge=s=>`<b class="lb">${LV(s)}</b>`;
 const nextPrice=()=>Math.min(...Object.keys(C.price).filter(k=>!S.own.includes(k)).map(k=>C.price[k]),1e9),nextTier=()=>C.tier[S.tier+1]?.cost||1e9;
-function home(hop=""){run++;stop();if(AC)play("home");
+function home(hop=""){run++;stop();EV="";if(AC)play("home");
  app.innerHTML=`<div id="home"><div class="pic">${shop(hop)}</div><div id="top"><button class="rnd" id="pa" aria-label="家長">${I.par}</button><button class="rnd" id="mu" aria-label="音樂">${S.mus?I.mus:I.mus0}</button><i></i>${purse()}</div><button class="big pulse" id="open">開店</button>
- <div id="dock">${ST.map(s=>`<button class="st" data-s="${s}" aria-label="${NM[s]}">${SI[s]}<span>${NM[s]}</span>${lvBadge(s)}</button>`).join("")}<button class="st ${S.m>=nextTier()?"pulse":""}" data-s="mgr" aria-label="辦公室">${SI.mgr}<span>辦公室</span></button><button class="st ${S.m>=nextPrice()?"pulse":""}" data-s="deco" aria-label="佈置">${SI.deco}<span>佈置</span><b class="lb">${S.own.length}</b></button></div></div>`;
+ <div id="dock">${ST.map(s=>`<button class="st" data-s="${s}" aria-label="${NM[s]}">${SI[s]}<span>${NM[s]}</span>${lvBadge(s)}</button>`).join("")}<button class="st" data-s="friend" aria-label="朋友簿">${SI.friend}<span>朋友簿</span><b class="lb">${S.gift.length}</b></button><button class="st ${S.m>=nextTier()?"pulse":""}" data-s="mgr" aria-label="辦公室">${SI.mgr}<span>辦公室</span></button><button class="st ${S.m>=nextPrice()?"pulse":""}" data-s="deco" aria-label="佈置">${SI.deco}<span>佈置</span><b class="lb">${S.own.length}</b></button></div></div>`;
  const sv=$(".shop"),lay=()=>{const op=$("#open");if(!op)return;op.style.left=op.style.top="";if(innerHeight>innerWidth||!sv.isConnected)return;const r=sv.getBoundingClientRect(),hr=$("#home").getBoundingClientRect(),k=Math.max(r.width/1600,r.height/992),ox=r.width-1600*k,oy=(r.height-992*k)/2;op.style.left=Math.max(r.left-hr.left+ox+1135*k,150)+"px";op.style.top=Math.min(r.top-hr.top+oy+812*k,r.bottom-hr.top-46)+"px"};
  lay();onresize=()=>{if($("#home"))lay()};
- $("#home").onclick=e=>{const b=e.target.closest("[data-s]");if(!b||$("#intro"))return;unlock();tick();const s=b.dataset.s;s==="deco"?store():s==="mgr"?office():level(s)};
+ $("#home").onclick=e=>{const b=e.target.closest("[data-s]");if(!b||$("#intro"))return;unlock();tick();const s=b.dataset.s;s==="deco"?store():s==="mgr"?office():s==="friend"?pals():level(s)};
  $("#open").onclick=e=>{e.stopPropagation();unlock();chime();day()};$("#pa").onclick=parent;
  $("#mu").onclick=()=>{S.mus=S.mus?0:1;save();unlock();duck(0);$("#mu").innerHTML=S.mus?I.mus:I.mus0}}
 function level(s){run++;const n=MAXL(s);app.innerHTML=`<div class="pick" style="background:${HUE[s]}"><div class="bar"><button class="rnd" id="bk" aria-label="回商店">${I.home}</button><h2>${NM[s]}</h2>${purse()}</div><div class="in"><div class="hero">${SI[s]}</div><div class="lvs n${n}">${Array.from({length:n},(_,i)=>i+1).map(l=>`<button class="lv ${l===LV(s)?"now":""}" data-l="${l}" aria-label="第 ${l} 級">${l}${stars(S.st[s+l]||0)}</button>`).join("")}</div></div></div>`;
@@ -63,15 +63,17 @@ async function trans(me,k,steps,vo,hue){app.innerHTML=`<div class="ov" style="ba
 const TASKS=[["shelf","phone"],["len","frac"],["think","shelf"],["phone","len"],["frac","think"]];
 const custN=()=>{const ps=avail(),avg=ps.reduce((a,p)=>a+(S.price[p]??1),0)/ps.length;return C.tier[S.tier].cust+(avg<.5?1:0)};
 const book=(s,lv,q,ok,T)=>{S.used[q.id]=(S.used[q.id]||0)+1;const p=ok?5:2;S.m+=p;T.m+=p;if(ok)T.g++;T.n++;const u=note(s,lv,q,ok);save();return u};
-async function day(){const me=++run;play("work");const T={m:0,g:0,n:0,in:0,out:0,sold:{},lost:0},up=[],pair=TASKS[S.days%TASKS.length],nc=custN(),tot=8+nc;let at=0;
- const steps=[SI.clock,SI.truck,SI[pair[0]],SI[pair[1]],SI.cash,SI.stat];
+async function day(){const me=++run;play("work");const T={m:0,g:0,n:0,in:0,out:0,sold:{},lost:0},up=[],pair=TASKS[S.days%TASKS.length];EV=nextEv();const ev=EV&&C.ev[EV],nc=custN()+(EV==="sale"?2:0),tot=8+nc;let at=0;
+ const steps=[SI.clock,SI.truck,SI[pair[0]],ev?icon(ev.ic,"si"):SI[pair[1]],SI.cash,SI.stat];
  const go=async(s,n)=>{const lv=LV(s);pre(s,lv);const l=choose(s,lv,n),r=await set(s,lv,l,tot,at,me,T);if(!r)return false;at+=l.length;if(r.up)up.push(s);if(r.good===l.length)S.st[s+lv]=Math.max(S.st[s+lv]||0,1);return true};
  if(!await trans(me,0,steps,"s_day0",HUE.clock)||!await go("clock",1))return;
+ if(ev&&!await evCard(me))return;
  if(!await trans(me,1,steps,"s_day1",HUE.cal)||!await go("cal",1)||!await order(me,T))return;
- if(!await trans(me,2,steps,"s_day2",HUE[pair[0]])||!await go(pair[0],2)||!await go(pair[1],2))return;
+ if(!await trans(me,2,steps,"s_day2",HUE[pair[0]])||!await go(pair[0],2)||!await go(pair[1],ev?1:2))return;
+ if(ev){if(!await evJob(me,T,tot,at))return;at++}
  chime();if(!await trans(me,4,steps,"s_day3",HUE.cash)||!await sell(me,T,tot,at,nc,up))return;at+=nc;
  if(!await trans(me,5,steps,"s_day6",HUE.stat)||!await dayStat(me,T,tot,at,up))return;
- S.days++;if(S.dd!==today()){S.dd=today();S.dn=0}S.dn++;S.hist=[...(S.hist||[]),{i:T.in,o:T.out}].slice(-7);save();await summary(me,T,up)}
+ if(S.bag.length)S.bag.shift();EV="";S.days++;if(S.dd!==today()){S.dd=today();S.dn=0}S.dn++;S.hist=[...(S.hist||[]),{i:T.in,o:T.out}].slice(-7);save();if(!await story(me,T))return;await summary(me,T,up)}
 
 // 進貨：一箱五個。錢不夠、架子放不下都會說
 function order(me,T){return new Promise(res=>{const cap=C.tier[S.tier].cap,ps=avail(),ord={};let free=0;
@@ -96,23 +98,27 @@ async function payQ(me,q,pic,den,back){frame("shopbuy",0,0);$("#bk").onclick=bac
  await new Promise(res=>{api=R.cash(q,w,async(ok,vo)=>{if(ok){res();return}wrong++;buzz();if(wrong>2){w.style.pointerEvents="none";await api.demo();w.style.pointerEvents="";say("s_you")}else say(vo)},4,{den,pic});api.hint(1);window.__G={api,q,s:"buy",w};say(q.id)});return me===run}
 
 // 賣東西：客人要的東西看庫存，價錢看你定的價；賣完了、太貴了，客人會走掉
-const wpick=l=>pick(l.flatMap(p=>SP.includes(p)?[p,p]:[p]));
+const wpick=l=>{const w=EV?C.ev[EV].want:[];return pick(l.flatMap(p=>Array((SP.includes(p)?2:1)+(w.includes(p)?4:0)).fill(p)))};
+const nStory=()=>Object.values(S.ep).reduce((a,b)=>a+b,0),folks=()=>C.custWho.filter(w=>nStory()>=(C.friend[w].need||0));
+// 一位客人要買的東西：幾樣、幾個、要不要找零，都跟著收銀台的程度
+function mkSale(lv,cw,want,ins,left){const kinds=lv<=2?1:lv<=4?1+rnd(2):2+rnd(2),mq=lv<=2?1:lv<=4?(kinds>1?1:2):3,cap=[10,30,100,100,300,1000,1000,1000][lv-1];
+ let it=[want,...shuf(ins.filter(p=>p!==want)).slice(0,kinds-1)].map(p=>[p,price(p),Math.min(left(p),1+rnd(mq))]).filter(x=>x[2]>0);if(!it.length)it=[[want,price(want),1]];
+ const sum=()=>it.reduce((a,x)=>a+x[1]*x[2],0);while(sum()>cap){const x=it[it.length-1];if(x[2]>1)x[2]--;else if(it.length>1)it.pop();else break}
+ const total=sum(),g=[10,20,50,100,200,500,1000].find(v=>v>total),chg=lv>1&&g&&(lv>2||g<=50)&&rnd(2),one=it.length===1&&it[0][2]===1;
+ const q={id:"sale",who:cw,it,m:chg?"chg":"pay",a:chg?g-total:total,shown:1,total,say:C.cust[one?"w_"+it[0][0]:"w_these"]+C.cust[chg?"q_chg":"q_pay"],vo:[`cu_${cw}_${one?"w_"+it[0][0]:"w_these"}`,120,`cu_${cw}_${chg?"q_chg":"q_pay"}`]};if(chg)q.g=g;return q}
+const saleQ=lv=>{let ps=avail();if(lv===1)ps=ps.filter(p=>price(p)<=10);if(!ps.length)ps=["candy"];return mkSale(lv,pick(folks()),pick(ps),ps,()=>5)};
 async function walk(me,cw,kind,p,tot,i,first){frame("cash",tot,i);const q={who:cw,say:C.cust["c_"+kind],vo:[`cu_${cw}_c_${kind}`]};who(q);
  $(".work").innerHTML=`<div class="walk">${icon(p)}<b class="${kind}">${kind==="out"?"0":price(p)+"元"}</b>${icon(kind==="out"?"sad":"angry")}</div>`;window.__G={s:"walk"};
  tick();await say(...q.vo,200,...(first?["s_m_"+kind]:[]));await wait(500);return me===run}
-async function sell(me,T,tot,at0,nc,up){const lv=LV("cash"),ps=avail(),ws=shuf(C.custWho);let outs=0,exps=0;pre("cash",lv);ws.slice(0,nc).forEach(w=>load(VI[`cu_${w}_q_pay`]?.[0]));
+async function sell(me,T,tot,at0,nc,up){const lv=LV("cash"),ps=avail(),ws=shuf(folks());let outs=0,exps=0;pre("cash",lv);ws.slice(0,nc).forEach(w=>load(VI[`cu_${w}_q_pay`]?.[0]));
  for(let i=0;i<nc;i++){const cw=ws[i%ws.length],ins=ps.filter(p=>S.stock[p]>0);
   if(!ins.length){T.lost++;if(!await walk(me,cw,"out",wpick(ps),tot,at0+i,1))return false;break}
-  let want=wpick(ps);
+  const fav=C.friend[cw].fav;let want=S.stock[fav]>0&&Math.random()<.45?fav:wpick(ps);
   if(!(S.stock[want]>0)){if(i>0&&outs<(S.days?S.days>4?2:1:0)){outs++;T.lost++;if(!await walk(me,cw,"out",want,tot,at0+i,outs===1))return false;continue}want=wpick(ins)}
-  if(i>0&&exps<2&&Math.random()<[0,.1,.35][S.price[want]??1]){exps++;T.lost++;if(!await walk(me,cw,"exp",want,tot,at0+i,exps===1))return false;continue}
-  const kinds=lv<=2?1:lv<=4?1+rnd(2):2+rnd(2),mq=lv<=2?1:lv<=4?(kinds>1?1:2):3,cap=[10,30,100,100,300,1000,1000,1000][lv-1];
-  let it=[want,...shuf(ins.filter(p=>p!==want)).slice(0,kinds-1)].map(p=>[p,price(p),Math.min(S.stock[p],1+rnd(mq),9-(T.sold[p]||0))]).filter(x=>x[2]>0);if(!it.length)it=[[want,price(want),1]];
-  const sum=()=>it.reduce((a,x)=>a+x[1]*x[2],0);while(sum()>cap){const x=it[it.length-1];if(x[2]>1)x[2]--;else if(it.length>1)it.pop();else break}
-  const total=sum(),g=[10,20,50,100,200,500,1000].find(v=>v>total),chg=lv>1&&g&&(lv>2||g<=50)&&rnd(2),one=it.length===1&&it[0][2]===1;
-  const q={id:"sale",who:cw,it,m:chg?"chg":"pay",a:chg?g-total:total,shown:1,say:C.cust[one?"w_"+it[0][0]:"w_these"]+C.cust[chg?"q_chg":"q_pay"],vo:[`cu_${cw}_${one?"w_"+it[0][0]:"w_these"}`,120,`cu_${cw}_${chg?"q_chg":"q_pay"}`]};if(chg)q.g=g;
+  if(i>0&&exps<2&&EV!=="sale"&&Math.random()<[0,.1,.35][S.price[want]??1]){exps++;T.lost++;if(!await walk(me,cw,"exp",want,tot,at0+i,exps===1))return false;continue}
+  const q=mkSale(lv,cw,want,ins,p=>Math.min(S.stock[p],9-(T.sold[p]||0))),it=q.it,total=q.total;
   const ok=await ask("cash",lv,q,tot,at0+i,me);if(ok===null||me!==run)return false;
-  for(const [p,,n] of it){S.stock[p]-=n;T.sold[p]=(T.sold[p]||0)+n}S.m+=total;T.in+=total;if(book("cash",lv,q,ok,T)&&!up.includes("cash"))up.push("cash");
+  for(const [p,,n] of it){S.stock[p]-=n;T.sold[p]=(T.sold[p]||0)+n}S.m+=total;T.in+=total;if(book("cash",lv,q,ok,T)&&!up.includes("cash"))up.push("cash");S.fr[cw]=(S.fr[cw]||0)+1;heart();
   if(ok&&!S.seen.tip){S.seen.tip=1;save();await say("s_m_tip");if(me!==run)return false}}
  return true}
 // 打烊：把今天真的賣掉的牛奶、麵包、蘋果、冰棒排成圖表
@@ -149,16 +155,18 @@ async function buy(k){const q={id:"s_b_"+k,who:"ox",say:C.say["b_"+k],m:"pay",a:
 
 // ---------- 家長頁 ----------
 function parent(){run++;stop();const o=el(`<div id="par"><div></div></div>`);app.append(o);const d=o.firstElementChild;
- const draw=()=>{const Q={};for(const k of ST)if(k!=="stat")C[k].flat().forEach(q=>Q[q.id]=q);Object.values(C.stat).forEach(q=>Q[q.id]=q);const ms=Object.entries(S.miss).filter(([k])=>Q[k]).sort((a,b)=>b[1]-a[1]).slice(0,8),h=S.hist||[];
+ const draw=()=>{const Q={};for(const k of ST)if(k!=="stat")C[k].flat().forEach(q=>Q[q.id]=q);Object.values(C.stat).forEach(q=>Q[q.id]=q);for(const k in C.gen)C.gen[k].flat().forEach(f=>{const q=f();Q[q.id]={say:"（隨機題，例）"+q.say}});const ms=Object.entries(S.miss).filter(([k])=>Q[k]).sort((a,b)=>b[1]-a[1]).slice(0,8),h=S.hist||[];
   d.innerHTML=`<div class="hd"><h2>家長頁</h2><button class="rnd" id="x" aria-label="關閉">${SV('<path d="M5 5L19 19M19 5L5 19"/>')}</button></div><p>開店 ${S.days} 次，店面第 ${S.tier+1} 級（共 4 級），現有 ${S.m} 元。長條是「第一次就答對」的比例，各站會依最近 6 題自動升降級。</p>
   ${ST.map(s=>{const l=LV(s),a=S.ac[s+l]||[0,0];return `<div class="rw">${SI[s]}<b>${NM[s]}</b><div class="mt"><i style="width:${a[1]?a[0]/a[1]*100:0}%"></i></div><span>第 ${l}／${MAXL(s)} 級　${a[0]}／${a[1]}</span></div>`}).join("")}
   <h3>最常答錯的題目</h3>${ms.length?`<ul>${ms.map(([k,n])=>`<li>${C.strip(Q[k].say)}（${n} 次）</li>`).join("")}</ul>`:"<p>還沒有。</p>"}
-  <h3>各級內容</h3><p>第 1–4 級大約是一年級，5–6 級二年級，7–8 級三年級。</p><ul><li>時鐘：整點、半點、幾小時前後、幾點幾分｜5 分鐘刻度與一分鐘刻度讀鐘、經過幾分鐘、24 小時制、時分換算與跨小時</li><li>月曆：找日期與星期、昨天明天後天、幾天後、經過幾天｜年月日、跨月、大月小月與平年閏年、週與日換算</li><li>貨架：平面與立體形狀、邊與角、規律、拼圖｜四邊形與五邊形分類、周長、數方格算面積、長方形面積</li><li>收銀台：10 元、30 元、100 元內付錢與找零｜百元鈔與 500 元、同一樣買好幾個（乘法）、千元找零、平分與折扣</li><li>量一量：比長短、用積木量、用尺量公分｜公尺與公分、秤重（公斤、公克）、量杯（毫升、公升）、單位換算</li><li>電話（只聽的應用題）：加減、比較、兩步驟、多餘資訊｜乘法、除法與餘數、兩步驟混合、三位數</li><li>切蛋糕：平分與幾分之一、幾分之幾、同分母比大小與加減、一位小數</li><li>想一想：選加或減、選加減乘除、選算式、找多餘的資訊與「還缺什麼才能算」</li><li>圖表：排圖表與讀數、最多最少、差與總數、正字與長條圖｜一格代表 2 個、長條圖、一格代表 5 個、上午下午統計表</li></ul>
-  <h3>經營怎麼算</h3><ul><li>每天開店：看時鐘 → 看月曆、進貨 → 兩種工作 → 開門賣東西 → 打烊看圖表 → 算今天賺多少。</li><li>進貨一箱 5 個，要付錢；每種東西架上最多 ${C.tier[S.tier].cap} 個。賣掉才有收入，「收入 − 進貨的錢 ＝ 今天賺的」。沒賣完的留到明天。</li><li>辦公室可以改價錢（三種）。最貴的那一種，大約三個客人會有一個嫌貴走掉；便宜的客人會多一位。</li><li>沒進貨的東西，客人會說賣完了走掉。錢和貨都快沒有的時候，大象伯伯會先送幾箱。</li><li>店面可以擴大三次（200、400、800 元），多賣新東西、客人變多。佈置另外算。</li></ul>
+  <h3>九站在練什麼</h3><p>第 1–4 級大約是一年級，5–6 級二年級，7–8 級三年級。每次練習一半是固定題，一半是隨機出題，數字每次不同。</p><ul><li>時鐘：整點、半點、選時鐘、照順序排、看電子鐘撥時鐘、幾小時前後｜一分鐘刻度、經過時間、24 小時制、時分換算</li><li>月曆：日期與星期、昨天明天後天、幾天後、還要等幾天｜年月日、跨月、大月小月與平年閏年</li><li>貨架：平面與立體形狀、排隊第幾個、左邊右邊、規律、拼圖、鋪地磚｜周長、面積、四邊形分類</li><li>收銀台：付錢、找零、換硬幣（買賣題用店裡真的商品和你定的價錢）｜百元鈔、乘法、千元找零、折扣</li><li>量一量：比長短、照長短排、天平、積木與尺、剪緞帶、倒果汁數杯數｜公尺公分、公斤公克、毫升公升</li><li>電話（只聽的應用題）：聽單子裝袋、加減故事、湊十、公車上下車｜乘除、兩步驟、三位數</li><li>切蛋糕：平分、一半、幾分之幾｜同分母比大小與加減、一位小數</li><li>想一想：選加或減、貨車在數線上前進後退、選算式、分裝幾盒｜選加減乘除、多餘的資訊、還缺什麼</li><li>圖表：排圖表、最多最少、差與總數、正字｜一格代表 2 個或 5 個、統計表</li></ul>
+  <h3>每天有什麼不一樣</h3><p>第一天是普通日，之後輪流出現九種特別日子（下雨、生日派對、特價、遠足、停電、小貓搗蛋、大訂單、燈會、貨車迷路），全部出過才會重複。每種日子有自己的特別工作（獎金 10 元），客人想買的東西也不同，早上會先說，進貨時可以多進一點。特價日每樣東西便宜兩元、多兩位客人，不會有人嫌貴。</p>
+  <h3>熟客</h3><p>客人每來買一次，好感度加一。滿 2、5、9 次各會說一段小故事，前兩段要幫一個忙，第三段送一個禮物，收在朋友簿。故事聽滿 4、9、15 段，會有新朋友搬來。每天最多一段。</p>
+  <h3>經營怎麼算</h3><ul><li>每天開店：看時鐘 → 看月曆、進貨 → 工作 → 開門賣東西 → 打烊看圖表 → 算今天賺多少。</li><li>進貨一箱 5 個，要付錢；每種東西架上最多 ${C.tier[S.tier].cap} 個。賣掉才有收入，「收入 − 進貨的錢 ＝ 今天賺的」。沒賣完的留到明天。</li><li>辦公室可以改價錢（三種）。最貴的那一種，大約三個客人會有一個嫌貴走掉；便宜的客人會多一位。</li><li>沒進貨的東西，客人會說賣完了走掉。錢和貨都快沒有的時候，大象伯伯會先送幾箱。</li><li>店面可以擴大三次（200、400、800 元），多賣新東西、客人變多。佈置另外算。</li></ul>
   ${h.length?`<p>最近 ${h.length} 天：${h.map(x=>`收 ${x.i}、進貨 ${x.o}`).join("；")}。</p>`:""}
   <h3>設定</h3><button class="btn" id="tx">題目文字：${S.txt?"顯示":"不顯示"}</button><p>不顯示文字時，只能用聽的，最能練聽懂題目。</p><button class="btn r" id="rs">清除進度</button><p>人物、店面與佈置的圖是用 AI 算圖做的原創黏土風角色；商品與符號圖示是 Microsoft Fluent Emoji 3D（MIT）。硬幣和鈔票是教學用的簡化圖，和真的圖案不同。</p>`;
-  $("#x",d).onclick=()=>home();$("#tx",d).onclick=()=>{S.txt=S.txt?0:1;save();draw()};let c=0;$("#rs",d).onclick=e=>{if(!c){c=1;e.target.textContent="再按一次就會全部清除";return}S={m:0,own:[],lv:{},h:{},st:{},used:{},ac:{},days:0,mus:S.mus,txt:S.txt,seen:{},miss:{},t:0,dd:0,dn:0,stock:{},price:{},tier:0,hist:[],v:2};save();home()}};draw()}
+  $("#x",d).onclick=()=>home();$("#tx",d).onclick=()=>{S.txt=S.txt?0:1;save();draw()};let c=0;$("#rs",d).onclick=e=>{if(!c){c=1;e.target.textContent="再按一次就會全部清除";return}S={m:0,own:[],lv:{},h:{},st:{},used:{},ac:{},days:0,mus:S.mus,txt:S.txt,seen:{},miss:{},t:0,dd:0,dn:0,stock:{},price:{},tier:0,hist:[],v:3,bag:[],fr:{},ep:{},gift:[]};save();home()}};draw()}
 
 // ---------- 開始 ----------
-if(FAST)Object.assign(window,{__S:()=>S,__R:R,__mk:mkStat,__mk2:mkStat2,__LOG:LOG,__go:{get run(){return run},home,level,practice,day,store,office,parent,ask,buy,order,sell,set:x=>S=Object.assign(S,x)}});
+if(FAST)Object.assign(window,{__S:()=>S,__R:R,__mk:mkStat,__mk2:mkStat2,__evq:evQ,__stq:storyQ,__C:C,__LOG:LOG,__go:{get run(){return run},home,level,practice,day,store,office,parent,ask,buy,order,sell,story,book:pals,ev:x=>EV=x,set:x=>S=Object.assign(S,x)}});
 (async()=>{document.body.insertAdjacentHTML("afterbegin",DEFS+DEFS2);const v=await fetch("voice.json").then(r=>r.json()).catch(()=>({}));VI=v;Object.assign(MUS,v._mus||{});try{await document.fonts.load("30px WK","小")}catch{}intro()})();

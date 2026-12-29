@@ -11,7 +11,7 @@ const HUE={clock:"#8fd3f5",cal:"#8fdcc8",shelf:"#ffbf87",cash:"#ffd873",len:"#ff
 
 // ---------- 進度 ----------
 // lv 目前程度；h 最近作答（1 一次就對）；st 每級最好星數；used 每題出過幾次；ac 各站各級 [一次就對, 題數]
-const KEY="store.v1";let S={m:0,own:[],lv:{},h:{},st:{},used:{},ac:{},days:0,mus:1,txt:1,seen:{},miss:{},t:0,dd:0,dn:0,stock:{},price:{},tier:0,hist:[],v:2},cloud=null;
+const KEY="store.v1";let S={m:0,own:[],lv:{},h:{},st:{},used:{},ac:{},days:0,mus:1,txt:1,seen:{},miss:{},t:0,dd:0,dn:0,stock:{},price:{},tier:0,hist:[],v:3,bag:[],fr:{},ep:{},gift:[]},cloud=null;
 try{Object.assign(S,JSON.parse(localStorage[KEY]||"{}"))}catch{}
 const today=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
 let ct;const save=()=>{S.t=Date.now();try{localStorage[KEY]=JSON.stringify(S)}catch{}clearTimeout(ct);ct=setTimeout(push,1500)};
@@ -192,7 +192,7 @@ R.stat=(q,w,done)=>{const d=q.d,H=p=>`--h:${Math.min(16,97/Math.max(...Object.va
  const pad=padBind(w,v=>{if(v===q.a)done(true);else{pad.shake();done(false)}});
  return {hint:()=>{lit();return q.ty?["t_tally"]:[q.key[0]==="n"?"s_h_t1":q.key[0]==="d"?"s_h_t2":q.key==="all"?"s_h_t3":"s_h_t4"]},demo:async()=>{lit();if(!q.ty){if(q.key[0]==="n")await num2(ks[0]);if(q.key[0]==="s"||q.key==="all"){let s=0;for(const p of ks.length?ks:SP)s=await num2(p,s)}if(q.key[0]==="d"){const l=$$(`[data-p="${ks[0]}"] .pile .gd`,w);for(let i=d[ks[1]];i<d[ks[0]];i++){l[i].style.filter="drop-shadow(0 0 6px #e8503a)";await say(...num(i-d[ks[1]]+1))}}}pad.show(q.a);await wait(1000);pad.show("")}}};
 
-R.phone=(q,w,done)=>{const pg=(n,c,m)=>{const x=m?.[0]==="x"?+m.slice(1):0;return `${m==="+"?"<i>＋</i>":""}${Array.from({length:c},(_,i)=>`<span class="${i>=c-x?"x":""}" ${m==="?"?'style="opacity:.4"':""}>${n==="c10"?coin(10):n==="c5"?coin(5):icon(n==="kid"&&i%2?"kid2":n)}</span>`).join("")}`};
+R.phone=(q,w,done)=>{const pg=(n,c,m)=>{const x=m?.[0]==="x"?+m.slice(1):0;return `${m==="+"?"<i>＋</i>":m==="-"?"<i>－</i>":""}${Array.from({length:c},(_,i)=>`<span class="${i>=c-x?"x":""}" ${m==="?"?'style="opacity:.4"':""}>${n==="c10"?coin(10):n==="c5"?coin(5):icon(n==="kid"&&i%2?"kid2":n)}</span>`).join("")}`};
  if(q.m==="pack"){let bag=[];w.innerHTML=`<div class="goods">${SP.map(p=>`<button data-p="${p}" aria-label="${p}">${icon(p)}</button>`).join("")}</div><div class="sack"></div><div class="hs0"></div>${OKB}`;
   const B=$(".sack",w),draw=()=>{B.innerHTML=bag.map((p,i)=>`<button data-i="${i}" ${i<bag.length-1?'style="animation:none"':""} aria-label="拿出來">${icon(p)}</button>`).join("")};
   $(".goods",w).onclick=e=>{const b=e.target.closest("button");if(!b||bag.length>=16)return;bag.push(b.dataset.p);clink();draw()};B.onclick=e=>{const b=e.target.closest("button");if(b){bag.splice(+b.dataset.i,1);tick();draw()}};
@@ -204,7 +204,7 @@ R.phone=(q,w,done)=>{const pg=(n,c,m)=>{const x=m?.[0]==="x"?+m.slice(1):0;retur
 
 // ---------- 一題的流程 ----------
 let run=0,api=null; // run：離開關卡時加一，讓舊流程停下來
-const frame=(s,n,i,extra="")=>{app.innerHTML=`<div class="play ${s}"><div class="bgw"></div><div class="bar"><button class="rnd" id="bk" aria-label="回商店">${I.home}</button><div class="dots">${Array.from({length:n},(_,k)=>`<i class="${k<i?"on":k===i?"cur":""}"></i>`).join("")}</div>${purse()}</div><div class="who in"></div><div class="work"></div></div>`;$("#bk").onclick=()=>{run++;home()}};
+const frame=(s,n,i,extra="")=>{app.innerHTML=`<div class="play ${s} ${EV?"ev-"+EV:""}"><div class="bgw"></div>${evDeco()}<div class="bar"><button class="rnd" id="bk" aria-label="回商店">${I.home}</button><div class="dots">${Array.from({length:n},(_,k)=>`<i class="${k<i?"on":k===i?"cur":""}"></i>`).join("")}</div>${purse()}</div><div class="who in"></div><div class="work"></div></div>`;$("#bk").onclick=()=>{run++;home()}};
 const who=(q)=>{$(".who").innerHTML=`<div class="say"><div class="r"><button class="spk pulse" aria-label="再聽一次">${I.spk}</button>${q.pic&&typeof q.pic==="string"?`<div class="pc">${icon(q.pic)}</div>`:""}</div>${S.txt?`<div class="tx">${C.strip(q.say)}</div>`:""}</div>${folk(q.who)}`;$(".who .spk").onclick=()=>say(...(q.vo||[q.id]))};
 async function ask(s,lv,q,n,i,me){frame(s,n,i);who(q);
  if(s==="phone"){const w=$(".work");$(".who").style.visibility="hidden";w.innerHTML=`<button class="ring" aria-label="接電話">${SI.phone}</button>`;ringS();const rt=setInterval(ringS,1500);await new Promise(r=>{$(".ring",w).onclick=()=>{r()};if(FAST)setTimeout(r,5)});clearInterval(rt);if(me!==run)return null;tick();$(".who").style.visibility=""}
@@ -217,9 +217,13 @@ async function ask(s,lv,q,n,i,me){frame(s,n,i);who(q);
    else if(wrong===2){const h=api.hint(wrong)||[];say(...(vo?[vo]:[]),...h,150,...(q.vo2||q.vo||[q.id]))}
    else{busy=true;w.style.pointerEvents="none";api.hint(wrong);await say("s_show");if(me!==run)return;await api.demo();if(me!==run)return;await say("s_you");w.style.pointerEvents="";busy=false}};
   api=R[s](q,w,done,lv);api.done=done;api.q=q;say(...(q.vo||[q.id]));window.__G={api,q,s,w}})}
-const choose=(s,lv,n)=>{if(s==="stat"){const l=C.statLv[lv-1];return lv<4?[l[0],...shuf(l.slice(1))].slice(0,n):shuf(l).slice(0,n)}
+// 每一級除了固定題，還有隨機出題的產生器；兩種混著出，不連續出同一種
+const gens=(s,lv)=>{const l=[...(C.gen[s]?.[lv-1]||[])];if(s==="cash")l.push(()=>saleQ(lv),()=>saleQ(lv));return l};
+const choose=(s,lv,n)=>{const G=gens(s,lv);if(G.length){const k=n===1?(rnd(3)?1:0):Math.ceil(n/2),o=[],gs=shuf(G);for(let i=0;i<k;i++){let q,c=0;do q=gs[i%gs.length]();while(o.some(x=>x.say===q.say&&x.id!=="sale")&&c++<12);o.push(q)}
+  return shuf([...o,...shuf(C[s][lv-1]).sort((a,b)=>(S.used[a.id]||0)-(S.used[b.id]||0)).slice(0,n-k)])}
+ if(s==="stat"){const l=C.statLv[lv-1];return lv<4?[l[0],...shuf(l.slice(1))].slice(0,n):shuf(l).slice(0,n)}
  return shuf(C[s][lv-1]).sort((a,b)=>(S.used[a.id]||0)-(S.used[b.id]||0)).slice(0,n)};
-async function set(s,lv,list,n,i0,me,tally,pay=[5,2]){let good=0,up=0,keep=null;for(let i=0;i<list.length;i++){let q=list[i];if(s==="stat"){const r=(q.includes(":")?mkStat2:mkStat)(q,lv,keep);q=r;if(r.key==="build")keep=r.d;if(i===0&&r.pre)r.vo=[r.pre,200,r.id]}
+async function set(s,lv,list,n,i0,me,tally,pay=[5,2]){let good=0,up=0,keep=null;for(const q of list)if(q.id)(q.vo||[q.id]).forEach(v=>VI[v]&&load(VI[v][0]));for(let i=0;i<list.length;i++){let q=list[i];if(s==="stat"){const r=(q.includes(":")?mkStat2:mkStat)(q,lv,keep);q=r;if(r.key==="build")keep=r.d;if(i===0&&r.pre)r.vo=[r.pre,200,r.id]}
   const ok=await ask(s,lv,q,n,i0+i,me);if(ok===null||me!==run)return null;S.used[q.id]=(S.used[q.id]||0)+1;if(ok)good++;const p=ok?pay[0]:pay[1];S.m+=p;tally.m+=p;if(ok)tally.g++;tally.n++;if(note(s,lv,q,ok))up=1;save()}
  return {good,up}}
 
