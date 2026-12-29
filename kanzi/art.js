@@ -127,7 +127,8 @@ const row=l=>`<svg viewBox="0 0 120 100" class="sc"><rect width="120" height="10
 const pic=p=>!p?"":p.startsWith("s:")?scene(p.slice(2)):`<svg viewBox="0 0 120 100" class="sc"><rect width="120" height="100" fill="#fff6dd"/>${ico(p,60,50,78)}</svg>`;
 
 // 小牛偵探、橡皮擦大盜（原創；v9 起是 3D 算圖，圖在 t3/，模型程式在 source/build.txt 的 t3d/chars.py）
-const OX=(m="")=>`<svg viewBox="0 0 160 200" class="ox" style="overflow:visible"><image href="t3/ox${m?"_"+m:""}.webp" x="-8" y="-20" width="179.7" height="224.6"/></svg>`;
+let FIT="";// 小牛現在穿哪一套：""、ball、space、hero
+const OX=(m="")=>`<svg viewBox="0 0 160 200" class="ox" style="overflow:visible"><image href="t3/ox${FIT?"_"+FIT:""}${m?"_"+m:""}.webp" x="-8" y="-20" width="179.7" height="224.6"/></svg>`;
 const TH=(m="")=>`<svg viewBox="0 0 140 170" class="th" style="overflow:visible"><image href="t3/th${m?"_"+m:""}.webp" x="-7" y="2" width="153.9" height="179.5"/></svg>`;
 
 // 城鎮的八棟房子（240x260，地面在 y=250）
@@ -178,7 +179,7 @@ const PACK=[4,3,3,3,3,3,3,3].map((n,c)=>Array.from({length:n},(_,k)=>`<image hre
 const THS=(c,k)=>`<svg viewBox="0 0 200 180"><g class="sack" transform="translate(-4 38) rotate(-8 50 60)"><g transform="scale(1.08)">${PACK[c][k]}</g></g><g transform="translate(54 6)">${TH("look").replace("<svg",'<svg width="140" height="170"')}</g></svg>`;
 // 每個案子騎不同的車（下學期跟著借用的場景走）
 const RIDES=["cart","boat","scoot","scoot","scoot","ufo","sub","scoot"];
-const OXB=(c,lv=0)=>`<svg viewBox="0 0 160 215" style="overflow:visible"><image href="t3/ride_${RIDES[c.road&&c.road[lv]?c.road[lv][0]:c.id%8]}.webp" x="-23.3" y="0" width="206.6" height="241"/></svg>`;
+const OXB=(c,lv=0)=>`<svg viewBox="0 0 160 215" style="overflow:visible"><image href="t3/ride_${RIDES[c.road&&c.road[lv]?c.road[lv][0]:c.id%8]}${FIT?"_"+FIT:""}.webp" x="-23.3" y="0" width="206.6" height="241"/></svg>`;
 // 路邊景物、天空、遠景都是 3D 算圖：t3/p_名.webp、k_名.webp、far編號.webp、roof編號.webp
 const PSZ={flag:1.12,vent:1.15,light:1.15,orange:1.08,redt:1.08,plum:1.08,spine:1.08,snowm:1.23,street:1.08,bldg:1.15,nbldg:1.15,lolly:1.08,candy:1.27,coral:1.08,coral2:1.08,starf:.85,crack:1.15,sailboat:1.35,fish:1.23,goldfish:1.23,redfish:1.23,tulip:1.12,sunflower:1.08,"deciduous-tree":1.08,"evergreen-tree":1.08,"soccer-ball":.88,star:.85,alien:1.15,"crescent-moon":.92,"house-with-garden":1.35,"cherry-blossom":.85};// 圖框比標準大的景物，畫的時候放大回來
 const IM={},im3=n=>IM[n]||(IM[n]=Object.assign(new Image,{onload(){this.ok=1},src:`t3/${n}.webp`}));
