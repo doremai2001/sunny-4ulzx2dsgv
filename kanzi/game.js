@@ -80,11 +80,18 @@ const say=async(...ids)=>{stop();const t=tok;duck(1);LOG.push(...ids);
 const LOG=[];
 const beep=(l)=>{if(!AC||FAST)return;const t=AC.currentTime;l.forEach(([f,at,d,ty="triangle",g=.18])=>{const o=AC.createOscillator(),a=AC.createGain();o.type=ty;o.frequency.value=f;a.gain.setValueAtTime(0,t+at);a.gain.linearRampToValueAtTime(g,t+at+.01);a.gain.exponentialRampToValueAtTime(.001,t+at+d);o.connect(a).connect(AC.destination);o.start(t+at);o.stop(t+at+d+.02)})};
 const ding=()=>beep([[784,0,.18],[1047,.09,.3]]),buzz=()=>beep([[294,0,.16],[247,.13,.24]]),tick=()=>beep([[660,0,.08]]),snap=()=>beep([[420,0,.05,"square",.08],[880,.05,.14]]),fan=()=>beep([[523,0,.2],[659,.13,.2],[784,.26,.2],[1047,.39,.5],[1319,.39,.5]]);
-// 背景音樂：原創的躡手躡腳撥弦小曲（A 小調，112 BPM）
-let MT=112,mt0=0,mi=0,mtm;const BAR=[[57,0,60,0,64,0,63,62],[57,0,60,0,65,64,0,60],[50,0,53,0,57,0,56,55],[52,0,56,0,59,0,56,52]],TOP=[[0,0,76,0,0,72,0,0],[0,0,77,76,0,0,0,0],[0,0,74,0,0,69,0,0],[0,71,0,68,0,64,0,0]];
-const pl=(n,at,g,d,ty)=>{const o=AC.createOscillator(),a=AC.createGain(),f=AC.createBiquadFilter();o.type=ty;o.frequency.value=440*2**((n-69)/12);f.type="lowpass";f.frequency.value=1500;a.gain.setValueAtTime(g,at);a.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(f).connect(a).connect(mg);o.start(at);o.stop(at+d)};
-const music=()=>{if(!AC||FAST||mtm)return;mt0=AC.currentTime+.1;mtm=setInterval(()=>{if(AC.state!=="running")return;if(mt0<AC.currentTime)mt0=AC.currentTime+.05;while(mt0<AC.currentTime+.35){const b=(mi>>3)%4,s=mi%8,n=BAR[b][s],h=(mi>>5)%2?TOP[b][s]:0;if(n)pl(n-12,mt0,.5,.32,"triangle");if(h)pl(h,mt0,.16,.4,"triangle");if(s===2||s===6)pl(96,mt0,.05,.04,"square");mi++;if(MT>120&&s%2===0)pl(s%4?43:36,mt0,.55,.12,"sine");mt0+=60/MT/2*(mi%2?1.16:.84)}},90);duck(0)};
-const duck=q=>{if(mg)mg.gain.setTargetAtTime(S.mus?(q?.05:.2):0,AC.currentTime,.12)};
+// 背景音樂：三首原創的俏皮小曲（m/*.mp3，用 SoundFont 算好的；數字是循環長度，檔頭多留 MLS 秒讓接縫無聲）
+// town1＝國字鎮（木琴、單簧管，搖擺）　town2＝彩虹鎮（陶笛、手風琴，6/8）　chase＝追大盜（木琴快跑）。樂譜在 source/build.txt 的 mus/songs.py
+const MUS={town1:68.57143,town2:36.92308,chase:37.89474},MLS=.15;let mwant="town1",mcur="",mnode=null;
+const tn=()=>"town"+(S&&S.sem===2?2:1);
+const mfade=n=>{try{n.g.gain.setTargetAtTime(0,AC.currentTime,.12);n.s.stop(AC.currentTime+.7)}catch{}};
+const mstop=()=>{if(mnode)mfade(mnode);mnode=null;mcur=""};
+const mset=async k=>{if(k)mwant=k;if(!AC||FAST)return;if(!S||!S.mus){mstop();return}k=mwant;if(mcur===k)return;mcur=k;
+ const b=await load(`m/${k}.mp3`);if(mcur!==k)return;if(!b){mcur="";return}
+ if(mnode)mfade(mnode);for(const o in MUS)if(o!==k&&o!=="chase"&&k!=="chase")delete buf[`m/${o}.mp3`];
+ const s=AC.createBufferSource(),gn=AC.createGain();s.buffer=b;s.loop=true;s.loopStart=MLS;s.loopEnd=MLS+MUS[k];gn.gain.value=0;gn.gain.setTargetAtTime(1,AC.currentTime+.05,.15);s.connect(gn).connect(mg);s.start(0,MLS);mnode={s,g:gn}};
+const music=()=>{mset();duck(0)};
+const duck=q=>{if(mg)mg.gain.setTargetAtTime(S.mus?(q?.05:.22):0,AC.currentTime,.12)};
 const praise=()=>say(pick(["s_good1","s_good2","s_good3","s_good4"]));
 
 // ---------- 小元件 ----------
@@ -114,7 +121,7 @@ const use=id=>{META.cur=id;S=DATA[id];keep();home();duck(0);greet(1)};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const PEN=SV('<path d="M4 20L5 15 15.500 4.500 19.500 8.500 9 19z"/><path d="M13 7L17 11"/>');
 const stat=id=>{const d=DATA[id],n=Object.values(d.stars).reduce((a,b)=>a+b,0),k=Object.keys(d.box).filter(x=>CH[x]&&d.box[x].n).length,t=d.t?new Date(d.t):null;return `<span class="st">${STAR}${n}</span><span>認過 ${k} 個字</span><small>${t?`${t.getMonth()+1}月${t.getDate()}日玩過`:"還沒開始"}</small>`};
-function slots(ed=false){stop();MT=112;const L=live().slice().sort((a,b)=>(DATA[b.id].t||0)-(DATA[a.id].t||0));
+function slots(ed=false){stop();mset(tn());const L=live().slice().sort((a,b)=>(DATA[b.id].t||0)-(DATA[a.id].t||0));
  app.innerHTML=`<div id="slots" class="${ed?"ed":""}"><div class="bar">${META.cur?`<button class="rnd" id="bk" aria-label="回國字鎮">${I.back}</button>`:""}<h2>${ed?"要改哪一個存檔？":"你是哪一位偵探？"}</h2>${ed?"":`<button class="rnd" id="sp" aria-label="再聽一次">${I.spk}</button>`}<button class="btn" id="ed">${ed?"完成":"管理"}</button></div>
  <div class="grid">${L.map(m=>`<button class="sv ${m.id===META.cur?"on":""}" data-id="${m.id}"><span class="av">${avatar(m.av)}</span><b>${esc(nameOf(m))}</b>${stat(m.id)}${ed?`<i class="pen">${PEN}</i>`:""}</button>`).join("")}${!ed&&L.length<MAX?`<button class="sv new" id="nw"><span class="av"><svg viewBox="0 0 100 100"><path d="M50 26V74M26 50H74" stroke="#1d2b2f" stroke-width="11" stroke-linecap="round"/></svg></span><b>新的存檔</b></button>`:""}</div></div>`;
  if(!ed)say("s_who");if($("#bk"))$("#bk").onclick=home;if($("#sp"))$("#sp").onclick=()=>{audio();say("s_who")};$("#ed").onclick=()=>{tick();slots(!ed)};if($("#nw"))$("#nw").onclick=()=>{audio();tick();newSlot()};
@@ -136,7 +143,7 @@ function editSlot(id){const m=slot(id),d=DATA[id],set=()=>{m.mt=Date.now();keep(
 const TOWN={1:{name:"國字鎮",to:2,lots:{0:[16.07,25.26],1:[16.07,82.99],2:[50,82.99],3:[16.07,54.95],4:[50,54.95],5:[50,25.26],6:[83.93,54.95],7:[83.93,82.99]},st:[83.93,16.35],tr:[86.07,23.44],sites:[]},
  2:{name:"彩虹鎮",to:1,lots:{8:[38.21,25.26],9:[63.21,25.26],10:[87.5,25.26],11:[12.5,54.95],12:[37.5,54.95],13:[62.5,54.95],14:[87.5,54.95],15:[10.71,82.99],16:[30.36,82.99],17:[50,82.99],18:[69.64,82.99],19:[89.29,82.99]},st:[12.5,16.35],tr:[10.36,23.44],sites:[]}};
 let refit=null;addEventListener("resize",()=>refit&&refit());
-function home(){stop();MT=112;const sem=S.sem===2?2:1,T=TOWN[sem],LC=C.filter(c=>(c.sem||1)===sem),nx=LC.find(c=>!solved(c)),d=due().length;
+function home(){stop();mset(tn());const sem=S.sem===2?2:1,T=TOWN[sem],LC=C.filter(c=>(c.sem||1)===sem),nx=LC.find(c=>!solved(c)),d=due().length;
  const at=(p,k=0)=>`left:${p[0]}%;top:${p[1]}%;z-index:${Math.round(p[1]*10)+k}`,im=n=>`<img src="t3/${n}.webp" alt="" draggable="false">`;
  app.innerHTML=`<div id="home"><div id="top">${META.cur?`<button class="me" id="me" aria-label="換存檔">${avatar(slot(META.cur).av)}</button>`:""}<h1>${T.name}</h1>${d?`<button id="patrol" class="pulse" aria-label="巡邏"><svg viewBox="0 0 64 64">${JI.m}</svg><span>巡邏</span><b>${Math.min(d,8)}</b></button>`:""}${FAM.some(famOpen)?`<button id="famb" aria-label="字的家"><svg viewBox="0 0 64 64">${JI.h}</svg><span>字的家</span></button>`:""}<button class="rnd" id="mu" aria-label="音樂">${S.mus?I.mus:I.mus0}</button><button class="rnd" id="pa" aria-label="家長">${I.par}</button></div>
  <div id="map"><div id="mapin" style="background-image:url(t3/town${sem}.jpg)">
@@ -156,7 +163,7 @@ function home(){stop();MT=112;const sem=S.sem===2?2:1,T=TOWN[sem],LC=C.filter(c=
 async function trip(to){stop();const me=++run_,T=TOWN[to];
  app.innerHTML=`<div id="trip" class="${to===1?"rev":""}"><div class="tsun"></div><div class="thill a"></div><div class="thill b"></div><div class="tgrd"></div><div class="trail"></div><img class="ttr" src="t3/train.webp" alt=""><div class="tto">往 <b>${T.name}</b></div></div>`;
  whoosh(0);say("s_trip"+to);await wait(FAST?60:2700);if(me!==run_)return;S.sem=to;save();home();say("s_sem"+to)}
-async function casePage(c,talk){stop();MT=112;app.style.setProperty("--c",c.col);const nx=jobs(c).find(j=>!S.stars[key(c,j)]),ok=solved(c),T=bag("tr"),D=bag("rd"),all=c.sets.flat().map(a=>a[0]);
+async function casePage(c,talk){stop();mset(tn());app.style.setProperty("--c",c.col);const nx=jobs(c).find(j=>!S.stars[key(c,j)]),ok=solved(c),T=bag("tr"),D=bag("rd"),all=c.sets.flat().map(a=>a[0]);
  const sub=j=>j[0]==="f"?`<br><small>${c.sets[j[1]].map(a=>S.box[a[0]]?a[0]:"？").join("")}</small>`:j==="t"?`<br><small>${all.filter(x=>T[x]).length}／${all.length} 字</small>`:j==="r"?`<br><small>${c.read.filter((_,i)=>D[c.id+"_"+i]).length}／${c.read.length} 句</small>`:j==="w"?`<br><small>${c.words.length} 個</small>`:"";
  const n=jobs(c).length+1;
  app.innerHTML=`<div class="sheet"><div class="bar"><button class="rnd" id="bk" aria-label="回國字鎮">${I.back}</button><h2>${c.place}</h2><button class="rnd" id="sp" aria-label="再聽一次">${I.spk}</button></div><div class="case">${building(c.id,ok)}<div class="jobs ${n>8?"j9":n>6?"j7":""}">${jobs(c).map(j=>`<button class="job ${j===nx?"next":""}" data-j="${j}">${j[0]==="f"?`<svg class="j" viewBox="-4 -4 108 118">${PACK[c.id][j[1]]}</svg>`:`<svg class="j" viewBox="0 0 64 64">${JI[j[0]]}</svg>`}${JN[j[0]]}${sub(j)}${starsH(S.stars[key(c,j)]||0)}</button>`).join("")}<button class="job bkj ${ok?(bag("bk")[c.id]?"":"next"):"lk"}" data-j="k" aria-label="小書${ok?"":"（破案後打開）"}"><svg class="j" viewBox="0 0 64 64">${ok?JI.k:JI.lock}</svg>${JN.k}<br><small>${ok?c.book.t:"破案後打開"}</small>${starsH(bag("bk")[c.id]?1:0)}</button></div></div></div>`;
@@ -165,7 +172,7 @@ async function casePage(c,talk){stop();MT=112;app.style.setProperty("--c",c.col)
 
 // ---------- 關卡外框 ----------
 let run_=0,again=()=>{};
-const shell=(n,col)=>{MT=112;app.style.setProperty("--c",col);app.innerHTML=`<div class="play"><div class="bar"><button class="rnd" id="bk" aria-label="離開">${I.back}</button><div class="dots">${"<i></i>".repeat(n)}</div><button class="rnd" id="sp" aria-label="再聽一次">${I.spk}</button></div><div class="stage" id="st"></div></div>`;$("#sp").onclick=()=>again();return $("#st")};
+const shell=(n,col)=>{mset(tn());app.style.setProperty("--c",col);app.innerHTML=`<div class="play"><div class="bar"><button class="rnd" id="bk" aria-label="離開">${I.back}</button><div class="dots">${"<i></i>".repeat(n)}</div><button class="rnd" id="sp" aria-label="再聽一次">${I.spk}</button></div><div class="stage" id="st"></div></div>`;$("#sp").onclick=()=>again();return $("#st")};
 const dot=i=>document.querySelectorAll(".dots i").forEach((d,k)=>d.className=k<i?"on":k===i?"cur":"");
 class Quit extends Error{}
 async function run(c,j){const me=++run_;const alive=()=>{if(me!==run_)throw new Quit};
@@ -190,7 +197,7 @@ const ani=(e,f,ms,o={})=>{if(FAST||!e.animate){return Promise.resolve()}const a=
 const whoosh=(up=1)=>{if(!AC||FAST)return;const t=AC.currentTime,n=AC.sampleRate*.7|0,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource(),f=AC.createBiquadFilter(),a=AC.createGain();s.buffer=b;f.type="bandpass";f.Q.value=1.4;f.frequency.setValueAtTime(up?300:1400,t);f.frequency.exponentialRampToValueAtTime(up?2600:200,t+.45);a.gain.setValueAtTime(.001,t);a.gain.linearRampToValueAtTime(.22,t+.12);a.gain.exponentialRampToValueAtTime(.001,t+.65);s.connect(f).connect(a).connect(AC.destination);s.start(t)};
 const spr=n=>im3("p_"+n);
 
-function ride(G,c,n,lv){const {alive}=G;app.style.setProperty("--c",c.col);MT=150;
+function ride(G,c,n,lv){const {alive}=G;app.style.setProperty("--c",c.col);mset("chase");
  app.innerHTML=`<div class="play"><div class="bar"><button class="rnd" id="bk" aria-label="離開">${I.back}</button><div class="tiles">${"<span></span>".repeat(n)}</div><button class="rnd" id="sp" aria-label="再聽一次">${I.spk}</button></div><div class="stage" id="st"><div id="chase"><canvas id="cv"></canvas><div id="thief">${THS(c.id,lv)}</div><div id="gate"></div><div id="rider">${OXB(c,lv)}</div><canvas id="fx"></canvas><div id="bann"></div></div></div></div>`;
  $("#bk").onclick=G.back;$("#sp").onclick=()=>again();
  const T=ROAD[c.id][lv],f=$("#chase"),cv=$("#cv"),fx=$("#fx"),g=cv.getContext("2d"),x2=fx.getContext("2d"),TE=$("#thief"),RE=$("#rider"),GE=$("#gate"),BE=$("#bann"),farI=im3("far"+T.i),roofI=T.roof?im3("roof"+T.i):null,strip3=(im,k,y)=>{const sc=Math.max(W*1.3/im.width,hy*k/im.height),w=im.width*sc,h=im.height*sc;g.drawImage(im,W/2-w/2-(R.cam*.05+R.cv*.09)*W,y(h),w,h)};
@@ -434,7 +441,7 @@ async function wordStage(G,c){const {alive}=G,ws=c.words,n=ws.length,lv=Math.ran
 
 // ---------- 破案小書 ----------
 const bsc=x=>Array.isArray(x)?sceneOf(x):scene(x);
-function book(c){stop();const me=++run_;MT=112;app.style.setProperty("--c",c.col);const B=c.book,n=B.p.length,BK=bag("bk");let i=-1;
+function book(c){stop();const me=++run_;mset(tn());app.style.setProperty("--c",c.col);const B=c.book,n=B.p.length,BK=bag("bk");let i=-1;
  const quit=()=>{run_++;stop();casePage(c)};
  const show=()=>{if(me!==run_)return;stop();const cover=i<0,end=i>=n,txt=cover||end?"":B.p[i][0];
   app.innerHTML=`<div class="play bkp"><div class="bar"><button class="rnd" id="bk" aria-label="離開">${I.back}</button><div class="dots">${"<i></i>".repeat(n)}</div><button class="rnd ${cover||end?"":"pulse"}" id="sp" aria-label="念給我聽">${I.spk}</button></div><div class="stage" id="st">${
@@ -454,7 +461,7 @@ function book(c){stop();const me=++run_;MT=112;app.style.setProperty("--c",c.col
 // ---------- 部件家族：字的家 ----------
 const FAM=CT.fam,learned=x=>!!(S.box[x]||(CH[x]?.x&&S.stars["0-b"])),famOpen=f=>solved(C[f.req]);
 const famHs=f=>f.houses.map(h=>({...h,m:[...h.mem].filter(learned)})).filter(h=>h.m.length);
-function famPage(talk){stop();MT=112;app.style.setProperty("--c","#6f58a8");const F=bag("fam");
+function famPage(talk){stop();mset(tn());app.style.setProperty("--c","#6f58a8");const F=bag("fam");
  app.innerHTML=`<div class="sheet"><div class="bar"><button class="rnd" id="bk" aria-label="回國字鎮">${I.back}</button><h2>字的家</h2><button class="rnd" id="sp" aria-label="再聽一次">${I.spk}</button></div><div class="fams">${FAM.map(f=>{const on=famOpen(f)&&famHs(f).length>=2;return `<button class="fam ${on?(F[f.id]?"":"next"):"lk"}" data-f="${f.id}" aria-label="${f.name}${on?"":"（還沒打開）"}"><span class="fk">${on?f.houses.map(h=>`<b>${h.k}</b>`).join(""):`<svg viewBox="0 0 64 64">${JI.lock}</svg>`}</span>${on?"":`<small>破了「${C[f.req].place}」的案子就會打開</small>`}${starsH(F[f.id]||0)}</button>`}).join("")}</div></div>`;
  $("#bk").onclick=home;$("#sp").onclick=()=>say("s_famintro");if(talk)say("s_famintro");
  $(".fams").onclick=e=>{const b=e.target.closest(".fam");if(!b)return;if(b.classList.contains("lk")){buzz();return}tick();famGame(FAM.find(f=>f.id===b.dataset.f))}}
@@ -493,6 +500,6 @@ function parent(){stop();const B=S.box,ks=Object.keys(CH).filter(k=>!CH[k].x),kn
  app.append(p);$("#x").onclick=()=>{p.remove();home()};p.addEventListener("click",e=>{const b=e.target.closest(".k button");if(b){audio();say(VI["c_"+b.dataset.ch]?"c_"+b.dataset.ch:"w_"+b.dataset.ch,"w_"+b.dataset.ch)}});
  $("#zy").onclick=()=>{S.zy=S.zy?0:1;save();$("#zy").textContent="線索旁的注音："+(S.zy?"顯示":"不顯示")};let arm=0;$("#rs").onclick=()=>{if(!arm){arm=1;$("#rs").textContent="再按一次就清除，無法復原";setTimeout(()=>{arm=0;if($("#rs"))$("#rs").textContent="清除這個存檔的進度"},4000);return}S=Object.assign(BLANK(),{mus:S.mus,zy:S.zy,ep:(S.ep||0)+1});if(META.cur)DATA[META.cur]=S;save();p.remove();home()}}
 
-const K=window.__K={trip,TOWN,book:i=>book(C[i]),famPage,famGame:i=>famGame(FAM[i]),FAM,pickRead,pickTrace,S:()=>S,LOG,run:(i,j)=>run(C[i],j),home,due,patrol,parent,CH,opts,near,slots,use,meta:()=>META,data:()=>DATA};
+const K=window.__K={mus:()=>({cur:mcur,want:mwant,on:!!mnode,t:mnode?AC.currentTime:0,st:AC&&AC.state,gain:mg&&mg.gain.value}),trip,TOWN,book:i=>book(C[i]),famPage,famGame:i=>famGame(FAM[i]),FAM,pickRead,pickTrace,S:()=>S,LOG,run:(i,j)=>run(C[i],j),home,due,patrol,parent,CH,opts,near,slots,use,meta:()=>META,data:()=>DATA};
 Promise.all([fetch("icons.json").then(r=>r.json()),fetch("parts.json").then(r=>r.json()),fetch("strokes.json").then(r=>r.json()),fetch("voice.json").then(r=>r.json()).catch(()=>({})),document.fonts?.load("40px WK","國字").catch(()=>{})]).then(([a,b,c,d])=>{IC=a;PART=b;STROKE=c;VI=d;K.ready=1;intro()}).catch(()=>{app.innerHTML='<p style="margin:auto;font-size:24px">載入失敗，請重新整理。</p>'});
 }

@@ -10,4 +10,5 @@
 - 圖示：Microsoft Fluent Emoji，MIT License
 - 筆畫中線：Make Me a Hanzi（Arphic Public License／LGPL），部分字改用教育部標準字體筆順資料（經 g0v/zh-stroke-data 整理）
 - 語音：以 MediaTek Research BreezyVoice 合成
+- 背景音樂：自行編寫的三首曲子，以 GeneralUser GS 音色庫（S. Christian Collins）合成
 - 角色、房子、場景的 3D 圖：自行以 Blender 製作
